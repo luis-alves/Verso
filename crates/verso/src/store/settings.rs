@@ -351,8 +351,8 @@ pub const DRAWER_TILES: [Tile; 8] = [
     Tile::Opds,
     Tile::Settings,
 ];
-/// The tiles before they could be chosen, kept for settings files without
-/// the key.
+/// The tiles before they could be chosen, kept for tests.
+#[cfg(test)]
 pub const LEGACY_DRAWER_TILES: [Tile; 8] = [
     Tile::Wifi,
     Tile::Bluetooth,
