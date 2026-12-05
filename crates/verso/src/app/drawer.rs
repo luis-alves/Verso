@@ -260,17 +260,21 @@ impl App {
                 self.close_drawer();
                 self.sync_now();
             }
-            DrawerEvent::Transfer | DrawerEvent::Settings => {
+            DrawerEvent::Transfer | DrawerEvent::Opds | DrawerEvent::Settings => {
                 self.close_drawer();
                 let Some(services) = &self.services else { return };
                 let (store, waker) = (services.store.clone(), services.waker.clone());
-                let screen: Box<dyn Screen> = if event == DrawerEvent::Settings {
-                    // The KOReader import leaves out a book open under Settings.
-                    let open_book = self.relayout_state().open_book;
-                    let env = crate::screens::settings::Env { store, waker, open_book };
-                    crate::screens::settings::open_list(&self.theme, bounds, &env)
-                } else {
-                    Box::new(crate::screens::transfer::TransferScreen::new(&self.theme, bounds, store, waker))
+                let screen: Box<dyn Screen> = match event {
+                    DrawerEvent::Settings => {
+                        // The KOReader import leaves out a book open under Settings.
+                        let open_book = self.relayout_state().open_book;
+                        let env = crate::screens::settings::Env { store, waker, open_book };
+                        crate::screens::settings::open_list(&self.theme, bounds, &env)
+                    }
+                    DrawerEvent::Opds => {
+                        Box::new(crate::screens::opds::OpdsScreen::new(&self.theme, bounds, store, waker))
+                    }
+                    _ => Box::new(crate::screens::transfer::TransferScreen::new(&self.theme, bounds, store, waker)),
                 };
                 self.stack.push(screen);
             }

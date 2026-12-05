@@ -33,6 +33,7 @@ mod logging;
 mod markdown;
 mod net;
 mod online;
+mod opds;
 mod page_layout;
 mod perf;
 mod platform;
@@ -224,12 +225,13 @@ fn start_screens(
             Box::new(screens::books::Books::with_store(theme, rect, worker, store))
         }
         "transfer" => Box::new(screens::transfer::TransferScreen::new(theme, rect, store, worker.waker())),
+        "opds" => Box::new(screens::opds::OpdsScreen::new(theme, rect, store, worker.waker())),
         "downloads" => Box::new(screens::downloads::DownloadsScreen::new(theme, rect, store, worker.waker())),
         "get-dictionaries" => {
             Box::new(screens::get_dictionaries::GetDictionaries::new(theme, rect, store, worker.waker()))
         }
         other => bail!(
-            "unknown screen {other:?}; try home, library, {}, transfer, downloads, get-dictionaries or gallery",
+            "unknown screen {other:?}; try home, library, {}, transfer, opds, downloads, get-dictionaries or gallery",
             screens::settings::simulator_names()
         ),
     }])

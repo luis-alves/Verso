@@ -17,6 +17,7 @@ pub mod footnote;
 pub mod gallery;
 pub mod get_dictionaries;
 pub mod koreader_import;
+pub mod opds;
 pub mod page_view;
 pub mod paged_text;
 pub mod prompts;

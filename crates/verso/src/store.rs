@@ -33,7 +33,8 @@ pub use dictionary_folders::{
 };
 use serde::{Deserialize, Serialize};
 pub use settings::{
-    AutoRotate, DRAWER_TILES, FolderPreview, LibraryView, MAX_DAILY_GOAL_MINS, MAX_DRAWER_TILES, ProgressStyle,
+    AutoRotate, DRAWER_TILES, FolderPreview, LibraryView, MAX_DAILY_GOAL_MINS, MAX_DRAWER_TILES, OpdsCatalog,
+    ProgressStyle,
     Settings, SleepBackground, SleepFit, SleepOrder, SleepShow, UiFont, fix_drawer_tiles,
 };
 #[cfg(test)]
@@ -781,6 +782,11 @@ impl Store {
     pub fn with_online(self, service: std::sync::Arc<crate::online::Service>) -> Self {
         Self { online: std::sync::Arc::new(std::sync::OnceLock::from(service)), ..self }
     }
+    /// Uses `updates` instead of the default (disabled) fork update source.
+    #[cfg(test)]
+    pub fn with_updates(self, updates: std::sync::Arc<crate::update::Updates>) -> Self {
+        Self { updates: std::sync::Arc::new(std::sync::OnceLock::from(updates)), ..self }
+    }
     /// Notes that the web app wrote into Verso's live data (`*.json`,
     /// `books`, `annotations`): see `live_data_edited`.
     pub fn note_live_data_edit(&self) {
@@ -813,6 +819,22 @@ impl Store {
     }
     pub fn library_folders(&self) -> Vec<PathBuf> {
         folder_paths(self.settings(), std::env::var_os("VERSO_BOOKS"))
+    }
+    /// Destination folder for OPDS downloads: explicit `opds.download_folder`
+    /// if configured, else the first configured library folder, else
+    /// `<storage>/books` (or `books`).
+    pub fn opds_download_folder(&self) -> PathBuf {
+        if let Some(folder) = self.settings().opds.download_folder.filter(|p| !p.as_os_str().is_empty()) {
+            return folder;
+        }
+        if let Some(first) = self.library_folders().into_iter().next() {
+            return first;
+        }
+        crate::platform::storage::paths()
+            .storage
+            .as_ref()
+            .map(|s| s.join("books"))
+            .unwrap_or_else(|| PathBuf::from("books"))
     }
     /// `VERSO_BOOKS` replaces the saved folder list (for development).
     pub fn library_folders_overridden() -> bool {

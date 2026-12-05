@@ -169,6 +169,47 @@ pub struct Settings {
     /// The font that replaces Inter in the interface; `None` is Inter.
     /// Settings → Display → Interface → Interface font.
     pub ui_font: Option<UiFont>,
+    /// Optional OPDS 1.2 catalogs and download folder (`"opds"` in `settings.json`).
+    #[serde(default, skip_serializing_if = "OpdsSettings::is_empty")]
+    pub opds: OpdsSettings,
+}
+
+/// One configured OPDS 1.2 catalog in `settings.json`.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct OpdsCatalog {
+    pub name: String,
+    pub url: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub username: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub password: Option<String>,
+}
+
+impl std::fmt::Debug for OpdsCatalog {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("OpdsCatalog")
+            .field("name", &self.name)
+            .field("url", &self.url)
+            .field("username", &self.username)
+            .field("password", &self.password.as_ref().map(|_| "<redacted>"))
+            .finish()
+    }
+}
+
+/// Optional OPDS settings persisted under `"opds"` in `settings.json`.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct OpdsSettings {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub catalogs: Vec<OpdsCatalog>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub download_folder: Option<PathBuf>,
+}
+
+impl OpdsSettings {
+    pub fn is_empty(&self) -> bool {
+        self.catalogs.is_empty() && self.download_folder.is_none()
+    }
 }
 
 /// An interface font: its family name and file, from `FontFace`. The file
@@ -238,6 +279,7 @@ impl Default for Settings {
             keyboard_layouts: vec![KeyboardLayout::En],
             highlight: Default::default(),
             ui_font: None,
+            opds: OpdsSettings::default(),
         }
     }
 }
@@ -281,6 +323,17 @@ impl Settings {
             self.text_files_min_kb = TextFiles::DEFAULT_MIN_KB;
         }
         self.daily_reading_goal_mins = self.daily_reading_goal_mins.min(MAX_DAILY_GOAL_MINS);
+        for catalog in &mut self.opds.catalogs {
+            catalog.name = catalog.name.trim().to_owned();
+            catalog.url = catalog.url.trim().to_owned();
+            if catalog.name.is_empty() {
+                catalog.name = catalog.url.clone();
+            }
+        }
+        self.opds.catalogs.retain(|c| !c.url.is_empty());
+        if self.opds.download_folder.as_ref().is_some_and(|p| p.as_os_str().is_empty()) {
+            self.opds.download_folder = None;
+        }
     }
 }
 /// The longest daily reading goal, in minutes: 8 hours. A longer saved one
@@ -288,8 +341,16 @@ impl Settings {
 pub const MAX_DAILY_GOAL_MINS: u32 = 8 * 60;
 pub const DEFAULT_PAGE_FLASH: u32 = 0;
 /// The Top Drawer's tiles on a new install.
-pub const DRAWER_TILES: [Tile; 7] =
-    [Tile::Wifi, Tile::Bluetooth, Tile::DarkMode, Tile::Orientation, Tile::Refresh, Tile::Transfer, Tile::Settings];
+pub const DRAWER_TILES: [Tile; 8] = [
+    Tile::Wifi,
+    Tile::Bluetooth,
+    Tile::DarkMode,
+    Tile::Orientation,
+    Tile::Refresh,
+    Tile::Transfer,
+    Tile::Opds,
+    Tile::Settings,
+];
 /// The tiles before they could be chosen, kept for settings files without
 /// the key.
 pub const LEGACY_DRAWER_TILES: [Tile; 8] = [
@@ -627,11 +688,20 @@ mod tests {
         let read = |json: &str| serde_json::from_str::<Settings>(json).map(|s| s.drawer_tiles);
         assert_eq!(read("{}")?, LEGACY_DRAWER_TILES, "existing users keep SSH");
         assert_eq!(Settings::default().drawer_tiles, DRAWER_TILES, "new installs");
-        assert_eq!(Settings::default().drawer_tiles.len(), 7);
+        assert_eq!(Settings::default().drawer_tiles.len(), 8);
         let json = serde_json::to_value(Settings::default())?;
         assert_eq!(
             json["drawer_tiles"],
-            serde_json::json!(["wifi", "bluetooth", "dark_mode", "orientation", "refresh", "transfer", "settings"])
+            serde_json::json!([
+                "wifi",
+                "bluetooth",
+                "dark_mode",
+                "orientation",
+                "refresh",
+                "transfer",
+                "opds",
+                "settings"
+            ])
         );
         // Unknown names and repeats go, Settings moves (or is added) last.
         let wild = r#"{"drawer_tiles":["report","settings","shiny","wifi","report",7,"dark_mode"],"page_flash":3}"#;
@@ -938,6 +1008,33 @@ mod tests {
         let json = serde_json::to_string(&migrated)?;
         assert!(json.contains(r#""page_numbers":"book""#), "{json}");
         assert_eq!(load(&json)?.page_numbers(), PageNumbers::Book);
+        Ok(())
+    }
+    #[test]
+    fn opds_settings_default_empty_round_trip_and_redact_password() -> Result<()> {
+        let default = Settings::default();
+        assert!(default.opds.is_empty());
+        assert!(serde_json::to_value(&default)?.get("opds").is_none());
+        let raw = r#"{
+            "opds": {
+                "catalogs": [
+                    { "name": " Kaza ", "url": " https://books.kaza.pt/opds ", "username": "luis", "password": "secret" },
+                    { "name": "Blank", "url": "   " }
+                ],
+                "download_folder": "/mnt/us/books"
+            }
+        }"#;
+        let mut settings: Settings = serde_json::from_str(raw)?;
+        settings.normalize();
+        assert_eq!(settings.opds.catalogs.len(), 1);
+        let cat = &settings.opds.catalogs[0];
+        assert_eq!((cat.name.as_str(), cat.url.as_str()), ("Kaza", "https://books.kaza.pt/opds"));
+        assert_eq!(cat.username.as_deref(), Some("luis"));
+        assert_eq!(cat.password.as_deref(), Some("secret"));
+        assert!(!format!("{cat:?}").contains("secret"));
+        assert_eq!(settings.opds.download_folder, Some(PathBuf::from("/mnt/us/books")));
+        let restored: Settings = serde_json::from_str(&serde_json::to_string(&settings)?)?;
+        assert_eq!(restored.opds, settings.opds);
         Ok(())
     }
 }
