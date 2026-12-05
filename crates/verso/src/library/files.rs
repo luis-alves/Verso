@@ -448,7 +448,7 @@ pub(crate) fn rename_free(from: &Path, to: &Path) -> std::io::Result<()> {
         if matches!(error.raw_os_error(), Some(libc::EINVAL | libc::ENOSYS | libc::EOPNOTSUPP)) {
             return rename_checked(from, to);
         }
-        return Err(error);
+        Err(error)
     }
     #[cfg(target_os = "macos")]
     {
