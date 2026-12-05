@@ -742,11 +742,14 @@ pub fn benchmark(store: &Store, index: &LibraryIndex) -> serde_json::Value {
         values.get((values.len() * p).div_ceil(100).saturating_sub(1)).copied().unwrap_or(0.0)
     }
     fn drop_cached(path: &Path) {
+        #[cfg(target_os = "linux")]
         if let Ok(file) = std::fs::File::open(path) {
             use std::os::fd::AsRawFd;
             // SAFETY: a valid open descriptor; the call only advises the kernel.
             unsafe { libc::posix_fadvise(file.as_raw_fd(), 0, 0, libc::POSIX_FADV_DONTNEED) };
         }
+        #[cfg(not(target_os = "linux"))]
+        let _ = path;
     }
     /// Open + read, then decode, then total ms to a slot-sized image.
     fn time(path: &Path, width: u32, height: u32, color: ColorMode) -> Option<(f64, f64, f64, f64)> {

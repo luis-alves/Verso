@@ -711,18 +711,25 @@ mod tests {
     fn connect_from(server: &Server, from: std::net::Ipv4Addr) -> TcpStream {
         use std::os::fd::FromRawFd;
         let SocketAddr::V4(to) = server.addr() else { unreachable!() };
-        let sockaddr = |ip: std::net::Ipv4Addr, port: u16| libc::sockaddr_in {
-            sin_family: libc::AF_INET as libc::sa_family_t,
-            sin_port: port.to_be(),
-            sin_addr: libc::in_addr { s_addr: u32::from(ip).to_be() },
-            sin_zero: [0; 8],
+        let sockaddr = |ip: std::net::Ipv4Addr, port: u16| {
+            // SAFETY: sockaddr_in is plain old data; zeroing initializes any platform-specific fields (e.g. sin_len).
+            let mut addr: libc::sockaddr_in = unsafe { std::mem::zeroed() };
+            addr.sin_family = libc::AF_INET as libc::sa_family_t;
+            addr.sin_port = port.to_be();
+            addr.sin_addr = libc::in_addr { s_addr: u32::from(ip).to_be() };
+            addr
         };
         let (local, remote) = (sockaddr(from, 0), sockaddr(*to.ip(), to.port()));
         let len = size_of::<libc::sockaddr_in>() as libc::socklen_t;
         // SAFETY: a new socket owned by the stream; both addresses outlive the calls.
         let stream = unsafe {
+            #[cfg(target_os = "linux")]
             let fd = libc::socket(libc::AF_INET, libc::SOCK_STREAM | libc::SOCK_CLOEXEC, 0);
+            #[cfg(not(target_os = "linux"))]
+            let fd = libc::socket(libc::AF_INET, libc::SOCK_STREAM, 0);
             assert!(fd >= 0, "socket: {}", io::Error::last_os_error());
+            #[cfg(not(target_os = "linux"))]
+            libc::fcntl(fd, libc::F_SETFD, libc::FD_CLOEXEC);
             let stream = TcpStream::from_raw_fd(fd);
             assert_eq!(libc::bind(fd, (&raw const local).cast(), len), 0, "bind: {}", io::Error::last_os_error());
             assert_eq!(libc::connect(fd, (&raw const remote).cast(), len), 0, "{}", io::Error::last_os_error());
