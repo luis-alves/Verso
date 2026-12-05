@@ -71,6 +71,7 @@ pub struct Theme {
 }
 
 impl Theme {
+    #[cfg(test)]
     pub fn for_dpi(dpi: u32) -> Self {
         Self::build(dpi, false)
     }
