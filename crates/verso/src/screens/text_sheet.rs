@@ -784,7 +784,6 @@ impl FontList {
                         "code2000",
                         "droid sans fallback",
                         "kindle",
-                        "amazon ember",
                     ]
                     .iter()
                     .any(|n| lower.contains(n))
