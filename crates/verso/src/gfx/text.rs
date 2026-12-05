@@ -241,6 +241,8 @@ pub struct TextRenderer {
     families: Families,
     /// The interface font last asked for, so asking again does nothing.
     ui_request: Option<(String, PathBuf)>,
+    /// Active UI translation language.
+    ui_language: crate::i18n::UiLanguage,
     /// Font names whose file didn't load: not read (or logged) again.
     failed_book_fonts: HashSet<String>,
     script_dirs: Vec<PathBuf>,
@@ -277,6 +279,7 @@ impl TextRenderer {
             fonts: FontSystem::new_with_locale_and_db_and_fallback("en-US".into(), db, InterFirst),
             families: Families::default(),
             ui_request: None,
+            ui_language: crate::i18n::UiLanguage::En,
             failed_book_fonts: HashSet::new(),
             script_dirs,
             attempted_scripts: HashSet::new(),
@@ -315,6 +318,21 @@ impl TextRenderer {
         let id = self.families.books.len();
         self.families.books.push(name.into());
         Family::Book(id as u16)
+    }
+
+    /// Sets the active interface translation language, dropping cached layouts
+    /// when it changes so screens measure and draw in the new language.
+    pub fn set_ui_language(&mut self, lang: crate::i18n::UiLanguage) {
+        if self.ui_language != lang {
+            self.ui_language = lang;
+            self.layouts.clear();
+            self.older.clear();
+        }
+    }
+
+    /// Translates `text` into the active interface language.
+    pub fn translate<'a>(&self, text: &'a str) -> std::borrow::Cow<'a, str> {
+        crate::i18n::translate(self.ui_language, text)
     }
 
     /// Draws `Family::Sans` in the font `name` from `file` instead of
@@ -662,6 +680,8 @@ impl TextRenderer {
         max_lines: usize,
         align: HAlign,
     ) -> u64 {
+        let translated = crate::i18n::translate(self.ui_language, text);
+        let text = translated.as_ref();
         let params = Params {
             size: style.size.to_bits(),
             weight: style.weight,

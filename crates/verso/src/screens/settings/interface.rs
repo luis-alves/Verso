@@ -9,7 +9,7 @@ use crate::platform::KeyAction;
 use crate::screens::downloads::DownloadsScreen;
 use crate::screens::text_sheet::{FirstFont, FontEvent, FontList, INTER, MoreFonts};
 use crate::screens::{Action, EventCx, RelayoutState, Screen};
-use crate::store::{Settings, Store, UiFont};
+use crate::store::{Settings, Store, UiFont, UiLanguage};
 use crate::ui::gesture::Gesture;
 use crate::ui::theme::{PAPER, Theme};
 use crate::ui::widget::DrawCx;
@@ -23,9 +23,13 @@ pub(super) fn font_summary(s: &Settings) -> String {
     s.ui_font.as_ref().map_or(INTER, |f| f.name.as_str()).to_owned()
 }
 
-/// The Interface row's value: the font, and dark mode when it's on.
+/// The Interface row's value: the font, language when non-English, and dark mode when it's on.
 pub(super) fn summary(s: &Settings) -> String {
-    join(&[Some(font_summary(s)), s.dark_mode.then(|| "dark mode".into())])
+    join(&[
+        Some(font_summary(s)),
+        (s.ui_language != UiLanguage::En).then(|| s.ui_language.label().into()),
+        s.dark_mode.then(|| "dark mode".into()),
+    ])
 }
 
 /// A link to `opens` that says so when the interface font's file couldn't
@@ -56,18 +60,42 @@ impl Page for InterfacePage {
 
     fn sections(&self) -> Vec<Section> {
         let store = &self.env.store;
-        vec![Section::new(vec![
-            link(store, "ui_font", PageId::InterfaceFont),
-            Row::link("dark_mode", PageId::DarkMode.title())
-                .value(PageId::DarkMode.summary(store))
-                .opens(PageId::DarkMode),
-            Row::link("top_drawer", PageId::TopDrawer.title())
-                .value(PageId::TopDrawer.summary(store))
-                .opens(PageId::TopDrawer),
-        ])]
+        let lang = store.settings().ui_language;
+        let lang_idx = UiLanguage::ALL.iter().position(|&l| l == lang).unwrap_or(0);
+        vec![
+            Section::new(vec![
+                link(store, "ui_font", PageId::InterfaceFont),
+                Row::link("dark_mode", PageId::DarkMode.title())
+                    .value(PageId::DarkMode.summary(store))
+                    .opens(PageId::DarkMode),
+                Row::link("top_drawer", PageId::TopDrawer.title())
+                    .value(PageId::TopDrawer.summary(store))
+                    .opens(PageId::TopDrawer),
+            ]),
+            Section::new(vec![
+                Row::choice(
+                    "ui_language",
+                    "Language",
+                    UiLanguage::ALL.iter().map(|l| l.label()).collect(),
+                    Some(lang_idx),
+                )
+                .keywords(&["idioma", "portugues", "portuguese", "translation"]),
+            ]),
+        ]
     }
 
     fn on_row(&mut self, id: RowId, event: RowEvent, cx: &mut EventCx) -> Action {
+        if let ("ui_language", RowEvent::Choose(i)) = (id, event) {
+            let Some(&lang) = UiLanguage::ALL.get(i) else { return Action::None };
+            if self.env.store.settings().ui_language == lang {
+                return Action::None;
+            }
+            return if save(&self.env.store, cx, "language", |s| s.ui_language = lang) {
+                Action::UiLanguage(lang)
+            } else {
+                Action::None
+            };
+        }
         let page = match (id, event) {
             ("ui_font", RowEvent::Tap) => PageId::InterfaceFont,
             ("dark_mode", RowEvent::Tap) => PageId::DarkMode,
