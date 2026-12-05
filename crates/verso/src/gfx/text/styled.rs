@@ -564,11 +564,14 @@ impl TextRenderer {
                     let p = image.placement;
                     let (gx, gy) = (phys.x + p.left, phys.y - p.top);
                     let gray = (glyph.metadata >> 8) as u8;
+                    let lut = super::eink_alpha_lut();
                     match image.content {
-                        SwashContent::Mask => canvas.blend_mask(gx, gy, p.width, p.height, &image.data, gray, clip),
+                        SwashContent::Mask => {
+                            canvas.blend_mask_lut(gx, gy, p.width, p.height, &image.data, gray, clip, lut)
+                        }
                         SwashContent::Color => {
                             let alpha: Vec<_> = image.data.as_chunks::<4>().0.iter().map(|px| px[3]).collect();
-                            canvas.blend_mask(gx, gy, p.width, p.height, &alpha, gray, clip);
+                            canvas.blend_mask_lut(gx, gy, p.width, p.height, &alpha, gray, clip, lut);
                         }
                         SwashContent::SubpixelMask => {}
                     }

@@ -634,6 +634,38 @@ impl Canvas {
     /// canvas in the given gray. Used for glyphs and icons.
     #[allow(clippy::too_many_arguments)]
     pub fn blend_mask(&mut self, x: i32, y: i32, w: u32, h: u32, mask: &[u8], gray: u8, clip: Rect) {
+        self.blend_mask_inner(x, y, w, h, mask, gray, clip, None);
+    }
+
+    /// Like [`Self::blend_mask`], remapping mask coverage through a 256-entry
+    /// lookup table (e.g. e-ink gamma darkening for crisp UI glyphs).
+    #[allow(clippy::too_many_arguments)]
+    pub fn blend_mask_lut(
+        &mut self,
+        x: i32,
+        y: i32,
+        w: u32,
+        h: u32,
+        mask: &[u8],
+        gray: u8,
+        clip: Rect,
+        lut: &[u8; 256],
+    ) {
+        self.blend_mask_inner(x, y, w, h, mask, gray, clip, Some(lut));
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn blend_mask_inner(
+        &mut self,
+        x: i32,
+        y: i32,
+        w: u32,
+        h: u32,
+        mask: &[u8],
+        gray: u8,
+        clip: Rect,
+        lut: Option<&[u8; 256]>,
+    ) {
         let Some(clip) = clip.intersect(&self.bounds()) else { return };
         let Some(area) = Rect::new(x, y, w as i32, h as i32).intersect(&clip) else { return };
         // Glyph cores are opaque: the blend of 255 is `gray` itself.
@@ -647,16 +679,18 @@ impl Canvas {
         self.rows_mut(
             area,
             |i, row| {
-                for (out, &a) in row.iter_mut().zip(mask_row(i)) {
-                    if a != 0 {
-                        blend(out, a as u32);
+                for (out, &raw) in row.iter_mut().zip(mask_row(i)) {
+                    if raw != 0 {
+                        let a = lut.map_or(raw, |t| t[raw as usize]) as u32;
+                        blend(out, a);
                     }
                 }
             },
             |i, row| {
-                for (px, &a) in row.iter_mut().zip(mask_row(i)) {
-                    if a != 0 {
-                        px[..3].iter_mut().for_each(|v| blend(v, a as u32));
+                for (px, &raw) in row.iter_mut().zip(mask_row(i)) {
+                    if raw != 0 {
+                        let a = lut.map_or(raw, |t| t[raw as usize]) as u32;
+                        px[..3].iter_mut().for_each(|v| blend(v, a));
                     }
                 }
             },

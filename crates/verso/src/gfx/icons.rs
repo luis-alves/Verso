@@ -237,7 +237,8 @@ fn render_mask(icon: Icon, w: u32, h: u32) -> Vec<u8> {
     let mut pixmap = tiny_skia::Pixmap::new(w, h).expect("icon size is non-zero");
     let transform = tiny_skia::Transform::from_translate(dx, dy).pre_scale(scale, scale);
     resvg::render(&tree, transform, &mut pixmap.as_mut());
-    pixmap.pixels().iter().map(|p| p.alpha()).collect()
+    let lut = super::text::eink_alpha_lut();
+    pixmap.pixels().iter().map(|p| lut[p.alpha() as usize]).collect()
 }
 
 #[cfg(test)]
