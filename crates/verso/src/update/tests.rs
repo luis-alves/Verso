@@ -872,3 +872,22 @@ fn hints_offer_only_modules_downloads_would_install() {
     assert_eq!(ids(true), ["fonts-serif"]);
     assert!(ids(false).is_empty(), "no launcher to install it");
 }
+
+#[test]
+fn fork_disables_upstream_updates_by_default() {
+    let dir = tempfile::tempdir().unwrap();
+    let radio = FakeRadio::new(true);
+    let keeper = Arc::new(Keeper::new(radio, false));
+    let source = Source { url: String::new(), keys: vec![TEST_KEY.to_owned()] };
+    let updates = Arc::new(Updates::new(Paths { root: dir.path().to_path_buf() }, source, keeper));
+    assert!(updates.is_disabled());
+    let waker = Waker::new(|| {});
+    updates.check_now(&waker);
+    updates.check_on_start(&waker, None);
+    assert!(!updates.checking());
+    assert!(!updates.start(Job::Update(v("9.9.9")), None, &waker));
+    let status = updates.status();
+    assert!(status.disabled);
+    assert!(status.update().is_none());
+    assert!(status.note(|_| String::new()).contains("disabled"));
+}

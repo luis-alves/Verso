@@ -53,6 +53,7 @@ pub enum Tile {
     Orientation,
     Refresh,
     Transfer,
+    Opds,
     Settings,
     Sleep,
     Exit,
@@ -97,7 +98,7 @@ pub fn shown_tiles(saved: &[Tile], support: TileSupport) -> Vec<Tile> {
 
 impl Tile {
     /// Every tile, in the order the Top Drawer editor lists those not shown.
-    pub const ALL: [Tile; 13] = [
+    pub const ALL: [Tile; 14] = [
         Tile::Wifi,
         Tile::Bluetooth,
         Tile::Ssh,
@@ -107,6 +108,7 @@ impl Tile {
         Tile::PageAnimation,
         Tile::SwapPageButtons,
         Tile::Transfer,
+        Tile::Opds,
         Tile::Sleep,
         Tile::Exit,
         Tile::Report,
@@ -123,6 +125,7 @@ impl Tile {
             Tile::Orientation => "Orientation",
             Tile::Refresh => "Refresh",
             Tile::Transfer => "Wi-Fi transfer",
+            Tile::Opds => "OPDS",
             Tile::Settings => "Settings",
             Tile::Sleep => "Sleep",
             Tile::Exit => "Exit",
@@ -142,6 +145,7 @@ impl Tile {
             Tile::Orientation => Icon::Portrait,
             Tile::Refresh => Icon::Refresh,
             Tile::Transfer => Icon::Transfer,
+            Tile::Opds => Icon::Globe,
             Tile::Settings => Icon::Settings,
             Tile::Sleep => Icon::Power,
             Tile::Exit => Icon::Exit,
@@ -196,6 +200,8 @@ pub enum DrawerEvent {
     Refresh,
     /// Open Wi-Fi transfer.
     Transfer,
+    /// Open OPDS catalog browser.
+    Opds,
     /// Open Settings.
     Settings,
     /// Put the Kindle to sleep, as the power button does.
@@ -1139,6 +1145,7 @@ impl TopDrawer {
             Tile::Refresh => (TileState::Off, tile.icon(), "Refresh", "Clear screen".to_owned()),
             Tile::Transfer if narrow => (TileState::Off, tile.icon(), "Transfer", "Web app".to_owned()),
             Tile::Transfer => (TileState::Off, tile.icon(), "Wi-Fi transfer", "Books & files".to_owned()),
+            Tile::Opds => (TileState::Off, tile.icon(), "OPDS", "Catalog".to_owned()),
             Tile::Settings => (TileState::Off, tile.icon(), "Settings", "All options".to_owned()),
             Tile::Sleep => (TileState::Off, tile.icon(), "Sleep", "Now".to_owned()),
             Tile::Exit => (TileState::Off, tile.icon(), "Exit", "To Kindle".to_owned()),
@@ -1251,6 +1258,7 @@ impl TopDrawer {
             }
             Tile::Refresh => Some(DrawerEvent::Refresh),
             Tile::Transfer => Some(DrawerEvent::Transfer),
+            Tile::Opds => Some(DrawerEvent::Opds),
             Tile::Settings => Some(DrawerEvent::Settings),
             Tile::Sleep => Some(DrawerEvent::Sleep),
             Tile::Exit => Some(DrawerEvent::Exit),

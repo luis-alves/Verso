@@ -33,9 +33,9 @@ use crate::platform::{Battery, Waker, awake};
 use download::{DownloadError, Pacer, Step};
 use whats_new::{Due, WhatsNew};
 
-/// The newest release's manifest, on the R2 bucket that
-/// `.github/workflows/updates-mirror.yml` fills from each published GitHub
-/// Release. Archive URLs resolve against it. `VERSO_UPDATE_URL` replaces it.
+/// Upstream release manifest URL (unused by default on this custom OPDS fork
+/// so upstream OTA updates cannot overwrite the custom binary).
+#[allow(dead_code)]
 pub const DEFAULT_URL: &str = "https://updates.verso-reader.app/latest.json";
 /// A check is two small files; give up rather than keep a thread waiting.
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
@@ -98,10 +98,9 @@ pub struct Source {
 }
 
 impl Source {
-    /// The public releases, or `VERSO_UPDATE_URL` (a manifest address, or a
-    /// folder ending in `/` that holds `latest.json`). The simulator also
-    /// trusts the public key file named by `VERSO_UPDATE_KEY`, for testing
-    /// against a local server with a throwaway key.
+    /// Upstream OTA updates are disabled by default on this custom fork to
+    /// prevent an official release from overwriting the OPDS build. Set
+    /// `VERSO_UPDATE_URL` explicitly to re-enable against a custom mirror.
     pub fn configured() -> Self {
         let mut url = std::env::var("VERSO_UPDATE_URL").ok().filter(|u| !u.trim().is_empty());
         if let Some(u) = &mut url
@@ -110,7 +109,7 @@ impl Source {
             u.push_str("latest.json");
         }
         let keys = verso_update::release_keys().into_iter().map(str::to_owned).chain(test_key()).collect();
-        Self { url: url.unwrap_or_else(|| DEFAULT_URL.to_owned()), keys }
+        Self { url: url.unwrap_or_default(), keys }
     }
 
     fn signature_url(&self) -> String {
@@ -253,6 +252,8 @@ pub struct Status {
     pub current: Version,
     /// A development install (or none recorded): no automatic checks.
     pub dev: bool,
+    /// Upstream OTA updates are disabled on this custom build.
+    pub disabled: bool,
     /// The last check asked for in Settings couldn't start (Wi-Fi). Not
     /// saved: it's about this moment.
     pub problem: Option<CheckError>,
@@ -302,6 +303,9 @@ impl Status {
     /// The line under the version in Settings. `when` says when a Unix
     /// time was ("today at 14:02").
     pub fn note(&self, when: impl Fn(u64) -> String) -> String {
+        if self.disabled {
+            return "Upstream updates are disabled on this custom build.".into();
+        }
         if self.checking {
             return "Checking…".into();
         }
@@ -463,14 +467,26 @@ impl Updates {
         inner
     }
 
+    /// True when no update source URL is configured (default on this fork).
+    pub fn is_disabled(&self) -> bool {
+        self.source.url.is_empty()
+    }
+
     pub fn status(&self) -> Status {
         let inner = self.lock();
         let installed = inner.installed.as_ref().and_then(Option::as_ref);
+        let disabled = self.is_disabled();
+        let mut state = inner.state.clone();
+        if disabled {
+            // Suppress any stale upstream offer left in state.json from an official install.
+            state.available = None;
+        }
         Status {
             checking: inner.checking,
-            state: inner.state.clone(),
+            state,
             current: installed.map_or_else(|| self.app.clone(), |i| i.version.clone()),
             dev: installed.is_none_or(|i| i.dev),
+            disabled,
             problem: inner.problem.clone(),
             download: inner.download.clone(),
             cancelling: inner.downloading && self.cancel.load(Ordering::Relaxed),
@@ -519,6 +535,9 @@ impl Updates {
 
     /// "Check for updates" in Settings: checks now, in the background.
     pub fn check_now(self: &Arc<Self>, waker: &Waker) {
+        if self.is_disabled() {
+            return;
+        }
         if self.begin(true) {
             self.spawn(waker, false);
         }
@@ -531,6 +550,9 @@ impl Updates {
     /// battery is low (`battery`: the platform's reading). Quiet on
     /// failure; the error shows in Settings.
     pub fn check_on_start(self: &Arc<Self>, waker: &Waker, battery: Option<Battery>) {
+        if self.is_disabled() {
+            return;
+        }
         let daily = self.may_turn_on(battery);
         if self.begin(false) {
             self.spawn(waker, daily);
@@ -540,6 +562,9 @@ impl Updates {
     /// Wi-Fi joined a network for something else (Automatic mode): checks
     /// over it if one is due.
     pub fn check_on_connect(self: &Arc<Self>, waker: &Waker) {
+        if self.is_disabled() {
+            return;
+        }
         if self.begin(false) {
             self.spawn(waker, false);
         }
@@ -562,6 +587,9 @@ impl Updates {
     /// Automatic Wi-Fi mode the sleep turned Wi-Fi off, so there's nothing to
     /// wait for: the same as `check_on_start`.
     pub fn check_on_wake(self: &Arc<Self>, waker: &Waker, battery: Option<Battery>) {
+        if self.is_disabled() {
+            return;
+        }
         if self.auto_wifi().is_some() {
             return self.check_on_start(waker, battery);
         }
@@ -823,6 +851,9 @@ impl Updates {
     /// platform's reading (None: unknown, allowed). False when a check or
     /// download is already running.
     pub fn start(self: &Arc<Self>, job: Job, battery: Option<Battery>, waker: &Waker) -> bool {
+        if self.is_disabled() && matches!(job, Job::Update(_) | Job::InstallModule(_)) {
+            return false;
+        }
         {
             let mut inner = self.lock();
             if inner.running {

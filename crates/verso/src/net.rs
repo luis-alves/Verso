@@ -98,6 +98,7 @@ impl Client {
             .timeout_global(total)
             .timeout_per_read(idle)
             .max_redirects(MAX_REDIRECTS)
+            .redirect_auth_headers(ureq::config::RedirectAuthHeaders::SameHost)
             .https_only(https_only)
             .user_agent(user_agent)
             .build()
@@ -187,6 +188,64 @@ impl Client {
     /// longer than `limit` bytes (once decompressed).
     pub fn get(&self, url: &str, limit: u64) -> Result<Vec<u8>, FetchError> {
         self.get_query(url, &[], limit)
+    }
+
+    /// Like `get`, with extra request headers (such as `Authorization`).
+    pub fn get_headers(&self, url: &str, headers: &[(&str, &str)], limit: u64) -> Result<Vec<u8>, FetchError> {
+        let mut request = self.agent.get(url);
+        for (name, value) in headers {
+            request = request.header(*name, *value);
+        }
+        read(request.call(), limit)
+    }
+
+    /// Streams `url` into `path` (truncating any existing file) without
+    /// requiring the size up front. Refuses bodies over `max_bytes`.
+    /// `progress` hears `(downloaded_bytes, content_length)` after each chunk
+    /// and returns false to cancel. Syncs the file before returning.
+    pub fn download_to_file(
+        &self,
+        url: &str,
+        headers: &[(&str, &str)],
+        path: &Path,
+        max_bytes: u64,
+        progress: &mut dyn FnMut(u64, Option<u64>) -> bool,
+    ) -> Result<u64, SaveError> {
+        let mut request = self.agent.get(url).header("Accept-Encoding", "identity");
+        for (name, value) in headers {
+            request = request.header(*name, *value);
+        }
+        let mut response = request.call().map_err(|e| SaveError::Fetch(classify(e, max_bytes)))?;
+        let total = response
+            .headers()
+            .get("content-length")
+            .and_then(|v| v.to_str().ok())
+            .and_then(|v| v.trim().parse::<u64>().ok());
+        if let Some(len) = total
+            && len > max_bytes
+        {
+            return Err(SaveError::Fetch(FetchError::TooLarge(max_bytes)));
+        }
+        let mut file = OpenOptions::new().create(true).write(true).truncate(true).open(path).map_err(SaveError::Io)?;
+        let mut body = response.body_mut().with_config().limit(max_bytes).reader();
+        let mut buf = vec![0; 64 * 1024];
+        let mut downloaded = 0u64;
+        loop {
+            let n = match body.read(&mut buf) {
+                Ok(n) => n,
+                Err(e) => return Err(SaveError::Fetch(classify(ureq::Error::from(e), max_bytes))),
+            };
+            if n == 0 {
+                break;
+            }
+            file.write_all(&buf[..n]).map_err(SaveError::Io)?;
+            downloaded += n as u64;
+            if !progress(downloaded, total) {
+                return Err(SaveError::Cancelled);
+            }
+        }
+        file.sync_all().map_err(SaveError::Io)?;
+        Ok(downloaded)
     }
 
     /// `get` with query parameters, which it percent-encodes.

@@ -41,6 +41,7 @@ fn note(tile: Tile) -> &'static str {
         Tile::Orientation => "Turn the screen",
         Tile::Refresh => "Clear ghosting",
         Tile::Transfer => "Books and files from a browser",
+        Tile::Opds => "Browse and download OPDS books",
         Tile::Settings => "All options",
         Tile::Sleep => "Like the power button",
         Tile::Exit => "Back to the Kindle home",
@@ -465,7 +466,7 @@ mod tests {
         let t = Theme::for_dpi(300);
         let mut s = DrawerScreen::new(&t, PW, store.clone());
         draw(&mut s, &t, PW);
-        assert_eq!(summary(&store), "7 tiles");
+        assert_eq!(summary(&store), "8 tiles");
         assert!(!s.reset.enabled, "already the default");
         let more_row = |s: &DrawerScreen, tile| s.tiles.more().iter().position(|&k| k == tile).unwrap();
         let tap = |s: &mut DrawerScreen, rect| {
@@ -473,8 +474,10 @@ mod tests {
             draw(s, &t, PW);
             toast
         };
-        // Off: Bluetooth.
+        // Off: Bluetooth and OPDS.
         let r = lead(&s.shown, 1, &t);
+        tap(&mut s, r);
+        let r = lead(&s.shown, 5, &t);
         tap(&mut s, r);
         let shown = ["Wi-Fi", "Dark mode", "Orientation", "Refresh", "Wi-Fi transfer", "Settings"];
         assert_eq!(s.shown_names(), shown);
@@ -505,11 +508,16 @@ mod tests {
         }
         assert_eq!(s.tiles.saved, before);
         // The ninth.
-        let r = lead(&s.more, more_row(&s, Tile::Exit), &t);
+        let r = lead(&s.more, more_row(&s, Tile::Ssh), &t);
         let toast = tap(&mut s, r);
         assert_eq!(toast.as_deref(), Some(FULL));
         assert_eq!((s.tiles.saved.clone(), summary(&store)), (before, "8 tiles".into()));
-        // Reset.
+        // Reset (on the last page when More tiles overflows onto page 2).
+        if s.pages.len() > 1 {
+            s.pager.set(s.pages.len() - 1, s.pages.len());
+            s.place(&t);
+            draw(&mut s, &t, PW);
+        }
         assert!(s.reset_here && s.reset.enabled);
         let r = s.reset.rect();
         tap(&mut s, r);
@@ -527,7 +535,7 @@ mod tests {
         let t = Theme::for_dpi(300);
         let mut s = DrawerScreen::new(&t, PW, store.clone());
         draw(&mut s, &t, PW);
-        assert_eq!(summary(&store), "6 tiles");
+        assert_eq!(summary(&store), "7 tiles");
         assert!(!s.shown_names().contains(&"Bluetooth") && !s.tiles.more().contains(&Tile::Bluetooth));
         assert!(!s.tiles.more().contains(&Tile::PageAnimation), "no animating display, no tile");
         assert!(!s.tiles.more().contains(&Tile::SwapPageButtons), "no page buttons, no tile");
@@ -556,9 +564,6 @@ mod tests {
             let mut s = DrawerScreen::new(&t, screen, store.clone());
             let pages = s.pages.clone();
             assert_eq!(pages.iter().map(|p| p.len()).sum::<usize>(), s.lines.len(), "{w}x{h}");
-            if (w, h) == (1272, 1696) {
-                assert_eq!(pages.len(), 1);
-            }
             let bottom = if pages.len() > 1 { s.pager.rect().y } else { s.content.bottom() };
             for page in 0..pages.len() {
                 s.pager.set(page, pages.len());
