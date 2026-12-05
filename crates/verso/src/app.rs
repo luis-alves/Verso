@@ -120,6 +120,8 @@ pub struct App {
     orientation_request: Option<Orientation>,
     /// A saved interface font to apply; see `prepare_rebuild`.
     ui_font_request: Option<Option<crate::store::UiFont>>,
+    /// A saved interface language to apply; see `prepare_rebuild`.
+    ui_language_request: Option<crate::store::UiLanguage>,
     /// Auto-rotate's latest turn, waiting while a finger is down or a book
     /// is being laid out.
     turn: Option<Orientation>,
@@ -186,6 +188,7 @@ impl App {
             orientation: Orientation::Portrait,
             orientation_request: None,
             ui_font_request: None,
+            ui_language_request: None,
             turn: None,
             relayout_blocked: false,
             services: None,
@@ -218,6 +221,12 @@ impl App {
             services.store.set_ui_font_failed(!loaded);
         }
         loaded
+    }
+
+    /// Sets the interface translation language. Call before screens measure
+    /// text (at startup or in `prepare_rebuild`).
+    pub fn set_ui_language(&mut self, lang: crate::store::UiLanguage) {
+        self.text.set_ui_language(lang);
     }
 
     /// Sets whether the canvas copies out inverted for dark mode.
@@ -319,7 +328,7 @@ impl App {
     /// build the same in the new font. A failed save leaves it pending like
     /// `prepare_orientation`.
     pub fn prepare_rebuild(&mut self) -> Option<RelayoutState> {
-        if self.relayout_blocked || self.ui_font_request.is_none() {
+        if self.relayout_blocked || (self.ui_font_request.is_none() && self.ui_language_request.is_none()) {
             return None;
         }
         let state = self.relayout_state();
@@ -327,8 +336,12 @@ impl App {
             self.relayout_blocked = true;
             return None;
         }
-        let font = self.ui_font_request.take()?;
-        self.set_ui_font(font.as_ref());
+        if let Some(font) = self.ui_font_request.take() {
+            self.set_ui_font(font.as_ref());
+        }
+        if let Some(lang) = self.ui_language_request.take() {
+            self.set_ui_language(lang);
+        }
         Some(state)
     }
 
@@ -1284,6 +1297,10 @@ impl App {
             Action::UiFont(font) => {
                 self.relayout_blocked = false;
                 self.ui_font_request = Some(font);
+            }
+            Action::UiLanguage(lang) => {
+                self.relayout_blocked = false;
+                self.ui_language_request = Some(lang);
             }
             Action::OpenTopDrawer => self.open_drawer(),
             Action::OpenSettings(page) => self.open_settings(page),

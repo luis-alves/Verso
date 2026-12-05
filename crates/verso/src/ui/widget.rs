@@ -92,7 +92,8 @@ impl<'a> DrawCx<'a> {
     /// A small uppercase section label ("BUTTONS"), left-aligned.
     pub fn section_label(&mut self, text: &str, rect: Rect) {
         let style = self.theme.section;
-        self.text.line(self.canvas, &text.to_uppercase(), style, rect, HAlign::Left);
+        let upper = self.text.translate(text).to_uppercase();
+        self.text.line(self.canvas, &upper, style, rect, HAlign::Left);
     }
 
     pub fn battery(&mut self, rect: Rect) {

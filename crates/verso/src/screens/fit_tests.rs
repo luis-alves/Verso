@@ -12,8 +12,10 @@ fn every_sheet_fits_every_screen() {
     let mut serif = TextRenderer::new();
     let literata = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/fonts/Literata-Regular.ttf");
     assert!(serif.set_ui_font(Some(("Literata", &literata))));
+    let mut pt = TextRenderer::new();
+    pt.set_ui_language(crate::store::UiLanguage::Pt);
     let mut errors = Vec::new();
-    for (font, text) in [("Inter", &mut TextRenderer::new()), ("Literata", &mut serif)] {
+    for (font, text) in [("Inter", &mut TextRenderer::new()), ("Literata", &mut serif), ("Português", &mut pt)] {
         for (w, h, dpi) in SCREENS.into_iter().chain([(1860, 2480, 300), (2480, 1860, 300)]) {
             let (t, screen) = (Theme::for_screen(w as u32, h as u32, dpi), Rect::new(0, 0, w, h));
             let mut samples = super::books::fit_samples(&t, screen, text);
