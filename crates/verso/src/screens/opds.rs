@@ -345,7 +345,7 @@ impl OpdsScreen {
         if let Some(dl) = &self.snapshot.downloading {
             return format!("{}: {}", dl.title, format_download_progress(dl));
         }
-        if self.pending.is_some() {
+        if self.pending_id.is_some() {
             let connecting = self.store.wifi().status().state == Some(wifi::State::Connecting);
             return if connecting { "Connecting to Wi-Fi…".into() } else { "Loading catalog…".into() };
         }
@@ -439,7 +439,7 @@ impl OpdsScreen {
             cx.paragraph(help, t.small.gray(INK2), Rect::new(area.x, area.y + t.mm(12.0), area.w, h), HAlign::Left);
             return;
         }
-        if self.pending.is_some() {
+        if self.pending_id.is_some() {
             let connecting = self.store.wifi().status().state == Some(wifi::State::Connecting);
             let msg = if connecting { "Connecting to Wi-Fi…" } else { "Loading…" };
             cx.line(msg, t.body.gray(INK2), Rect { h: t.row, ..area }, HAlign::Left);
