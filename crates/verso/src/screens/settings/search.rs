@@ -55,15 +55,24 @@ pub(super) struct Entry {
 }
 
 impl Entry {
-    fn new(page: PageId, row: Option<RowId>, name: &str, value: Option<String>, keywords: &[&str]) -> Self {
-        Self {
-            page,
-            row,
-            name: name.to_owned(),
-            value,
-            words: words(name),
-            keywords: keywords.iter().flat_map(|k| words(k)).collect(),
+    fn new(
+        page: PageId,
+        row: Option<RowId>,
+        name: &str,
+        value: Option<String>,
+        keywords: &[&str],
+        lang: crate::store::UiLanguage,
+    ) -> Self {
+        let mut entry_words = words(name);
+        let mut entry_keywords: Vec<String> = keywords.iter().flat_map(|k| words(k)).collect();
+        if lang != crate::store::UiLanguage::En {
+            let translated = crate::i18n::translate(lang, name);
+            if translated.as_ref() != name {
+                entry_keywords.extend(entry_words);
+                entry_words = words(&translated);
+            }
         }
+        Self { page, row, name: name.to_owned(), value, words: entry_words, keywords: entry_keywords }
     }
 
     /// The line under its name: the pages it's on, and its value.
@@ -115,7 +124,7 @@ pub(super) fn index(t: &Theme, screen: Rect, env: &Env) -> Vec<Entry> {
 }
 
 fn page_entry(id: PageId, store: &Store) -> Entry {
-    Entry::new(id, None, id.title(), Some(id.summary(store)), id.keywords())
+    Entry::new(id, None, id.title(), Some(id.summary(store)), id.keywords(), store.settings().ui_language)
 }
 
 /// Page `id`'s rows, and the pages its links open with theirs. A page
@@ -123,13 +132,14 @@ fn page_entry(id: PageId, store: &Store) -> Entry {
 /// comes after them, so search still finds it.
 fn add_rows(id: PageId, t: &Theme, screen: Rect, env: &Env, out: &mut Vec<Entry>) {
     let mut linked = Vec::new();
+    let lang = env.store.settings().ui_language;
     for row in id.sections(t, screen, env).iter().flat_map(|s| &s.rows) {
         if let Some(page) = row.opens {
             linked.push(page);
             out.push(page_entry(page, &env.store));
             add_rows(page, t, screen, env, out);
         } else if let Some(name) = row.search_name() {
-            out.push(Entry::new(id, Some(row.id), name, row.current(), row.keywords));
+            out.push(Entry::new(id, Some(row.id), name, row.current(), row.keywords, lang));
         }
     }
     for page in PageId::ALL.into_iter().filter(|p| p.parent() == Some(id) && !linked.contains(p)) {

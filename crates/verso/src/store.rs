@@ -16,6 +16,7 @@ pub mod navigation;
 pub mod position;
 mod settings;
 use crate::document::Position;
+pub use crate::i18n::UiLanguage;
 use crate::library::LibraryIndex;
 use crate::library::collections::{Navigation, distinct_roots, normalize};
 use crate::lock::MutexExt;

@@ -24,6 +24,7 @@ mod document;
 mod frame_watch;
 mod geom;
 mod gfx;
+mod i18n;
 // Used by the check on open and the bulk import.
 #[cfg_attr(not(test), allow(dead_code))]
 mod koreader;
@@ -411,6 +412,7 @@ fn run() -> Result<i32> {
     app.set_dark(settings.dark_mode);
     app.set_services(app::Services::device(store.clone(), platform.waker()));
     app.set_ui_font(settings.ui_font.as_ref());
+    app.set_ui_language(settings.ui_language);
     // After a rollback, the restored version says why with its first frame.
     if let Some(rollback) = store.updates().rollback() {
         log::info!("showing the rollback note: {:?}", rollback.reason);

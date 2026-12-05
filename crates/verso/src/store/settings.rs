@@ -169,6 +169,9 @@ pub struct Settings {
     /// The font that replaces Inter in the interface; `None` is Inter.
     /// Settings → Display → Interface → Interface font.
     pub ui_font: Option<UiFont>,
+    /// Interface language (`"en"` or `"pt"`). Settings → Display → Interface.
+    #[serde(default)]
+    pub ui_language: crate::i18n::UiLanguage,
     /// Optional OPDS 1.2 catalogs and download folder (`"opds"` in `settings.json`).
     #[serde(default, skip_serializing_if = "OpdsSettings::is_empty")]
     pub opds: OpdsSettings,
@@ -279,6 +282,7 @@ impl Default for Settings {
             keyboard_layouts: vec![KeyboardLayout::En],
             highlight: Default::default(),
             ui_font: None,
+            ui_language: crate::i18n::UiLanguage::default(),
             opds: OpdsSettings::default(),
         }
     }
