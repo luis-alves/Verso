@@ -216,6 +216,26 @@ impl Families {
     }
 }
 
+/// E-ink coverage darkening LUT (`(a/255)^0.62`): pushes anti-aliased glyph
+/// and icon edge pixels toward ink so thin UI strokes stay crisp on 16-level
+/// e-ink panels without breaking smooth curves.
+pub(crate) fn eink_alpha_lut() -> &'static [u8; 256] {
+    static LUT: std::sync::OnceLock<[u8; 256]> = std::sync::OnceLock::new();
+    LUT.get_or_init(|| {
+        let mut table = [0u8; 256];
+        for (i, slot) in table.iter_mut().enumerate() {
+            *slot = if i == 0 {
+                0
+            } else if i == 255 {
+                255
+            } else {
+                ((i as f32 / 255.0).powf(0.62) * 255.0).round().clamp(1.0, 255.0) as u8
+            };
+        }
+        table
+    })
+}
+
 pub struct TextRenderer {
     fonts: FontSystem,
     families: Families,
@@ -553,13 +573,14 @@ impl TextRenderer {
                     let Some(image) = glyphs.get_image(fonts, phys.cache_key) else { continue };
                     let p = image.placement;
                     let (gx, gy) = (phys.x + p.left, phys.y - p.top);
+                    let lut = eink_alpha_lut();
                     match image.content {
                         SwashContent::Mask => {
-                            canvas.blend_mask(gx, gy, p.width, p.height, &image.data, style.gray, rect);
+                            canvas.blend_mask_lut(gx, gy, p.width, p.height, &image.data, style.gray, rect, lut);
                         }
                         SwashContent::Color => {
                             let alpha: Vec<u8> = image.data.as_chunks::<4>().0.iter().map(|px| px[3]).collect();
-                            canvas.blend_mask(gx, gy, p.width, p.height, &alpha, style.gray, rect);
+                            canvas.blend_mask_lut(gx, gy, p.width, p.height, &alpha, style.gray, rect, lut);
                         }
                         SwashContent::SubpixelMask => {}
                     }
@@ -600,12 +621,15 @@ impl TextRenderer {
                 let Some(image) = glyphs.get_image(fonts, phys.cache_key) else { continue };
                 let p = image.placement;
                 let (x, y) = (phys.x + p.left, phys.y - p.top);
+                let lut = eink_alpha_lut();
                 match image.content {
-                    SwashContent::Mask => canvas.blend_mask(x, y, p.width, p.height, &image.data, style.gray, rect),
+                    SwashContent::Mask => {
+                        canvas.blend_mask_lut(x, y, p.width, p.height, &image.data, style.gray, rect, lut)
+                    }
                     // Colour glyphs (emoji): use their alpha as coverage.
                     SwashContent::Color => {
                         let alpha: Vec<u8> = image.data.as_chunks::<4>().0.iter().map(|px| px[3]).collect();
-                        canvas.blend_mask(x, y, p.width, p.height, &alpha, style.gray, rect)
+                        canvas.blend_mask_lut(x, y, p.width, p.height, &alpha, style.gray, rect, lut)
                     }
                     SwashContent::SubpixelMask => {}
                 }

@@ -14,11 +14,11 @@ pub const INK: u8 = 0x00;
 /// borders stay `INK`.
 pub const INK_FILL: u8 = 0x22;
 /// Secondary text: authors, values, labels.
-pub const INK2: u8 = 0x55;
+pub const INK2: u8 = 0x33;
 /// Disabled text, page counts.
-pub const INK3: u8 = 0x99;
+pub const INK3: u8 = 0x66;
 /// Dividers, slider tracks.
-pub const LINE: u8 = 0xbb;
+pub const LINE: u8 = 0x88;
 /// Subtle fills (e.g. keyboard function keys).
 pub const FILL: u8 = 0xee;
 /// Background.
