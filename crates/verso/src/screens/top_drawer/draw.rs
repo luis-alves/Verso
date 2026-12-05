@@ -62,6 +62,7 @@ impl TopDrawer {
             Tile::Refresh => (TileState::Off, tile.icon(), "Refresh", "Clear screen".into()),
             Tile::Transfer if narrow => (TileState::Off, tile.icon(), "Transfer", "Web app".into()),
             Tile::Transfer => (TileState::Off, tile.icon(), "Wi-Fi transfer", "Books & files".into()),
+            Tile::Opds => (TileState::Off, tile.icon(), "OPDS", "Catalog".into()),
             Tile::Settings => (TileState::Off, tile.icon(), "Settings", "All options".into()),
             Tile::Sleep => (TileState::Off, tile.icon(), "Sleep", "Now".into()),
             Tile::Exit => {

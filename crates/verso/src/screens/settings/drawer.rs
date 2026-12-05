@@ -41,6 +41,7 @@ fn note(tile: Tile) -> String {
         Tile::Orientation => "Turn the screen",
         Tile::Refresh => "Clear ghosting",
         Tile::Transfer => "Books and files from a browser",
+        Tile::Opds => "Browse and download OPDS books",
         Tile::Settings => "All options",
         Tile::Sleep => "Like the power button",
         Tile::Exit => return format!("Back to the {} home", crate::platform::device_name()),
@@ -475,7 +476,7 @@ mod tests {
         let t = Theme::for_dpi(300);
         let mut s = DrawerScreen::new(&t, PW, store.clone());
         draw(&mut s, &t, PW);
-        assert_eq!(summary(&store), "7 tiles");
+        assert_eq!(summary(&store), "8 tiles");
         assert!(!s.reset.enabled, "already the default");
         let more_row = |s: &DrawerScreen, tile| s.tiles.more().iter().position(|&k| k == tile).unwrap();
         let tap = |s: &mut DrawerScreen, rect| {
@@ -483,8 +484,10 @@ mod tests {
             draw(s, &t, PW);
             toast
         };
-        // Off: Bluetooth.
+        // Off: Bluetooth and OPDS.
         let r = lead(&s.shown, 1, &t);
+        tap(&mut s, r);
+        let r = lead(&s.shown, 5, &t);
         tap(&mut s, r);
         let shown = ["Wi-Fi", "Dark mode", "Orientation", "Refresh", "Wi-Fi transfer", "Settings"];
         assert_eq!(s.shown_names(), shown);
@@ -515,7 +518,7 @@ mod tests {
         }
         assert_eq!(s.tiles.saved, before);
         // The ninth.
-        let r = lead(&s.more, more_row(&s, Tile::Exit), &t);
+        let r = lead(&s.more, more_row(&s, Tile::Ssh), &t);
         let toast = tap(&mut s, r);
         assert_eq!(toast.as_deref(), Some(FULL));
         assert_eq!((s.tiles.saved.clone(), summary(&store)), (before, "8 tiles".into()));
@@ -542,7 +545,7 @@ mod tests {
         let t = Theme::for_dpi(300);
         let mut s = DrawerScreen::new(&t, PW, store.clone());
         draw(&mut s, &t, PW);
-        assert_eq!(summary(&store), "6 tiles");
+        assert_eq!(summary(&store), "7 tiles");
         assert!(!s.shown_names().contains(&"Bluetooth") && !s.tiles.more().contains(&Tile::Bluetooth));
         assert!(!s.tiles.more().contains(&Tile::PageAnimation), "no animating display, no tile");
         assert!(!s.tiles.more().contains(&Tile::SwapPageButtons), "no page buttons, no tile");

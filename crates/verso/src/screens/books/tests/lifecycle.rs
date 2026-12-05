@@ -693,7 +693,13 @@ fn a_check_finishing_waits_for_the_finger_and_moves_nothing() -> anyhow::Result<
     std::fs::write(&path, serde_json::to_vec(&state)?)?;
     let t = Theme::for_dpi(300);
     let screen = Rect::new(0, 0, 1272, 1696);
-    let mut books = Books::with_store(&t, screen, Rc::new(Worker::stub()), Store::at(root.clone()));
+    let base_store = Store::at(root.clone());
+    let updates = std::sync::Arc::new(crate::update::Updates::new(
+        crate::update::Paths::for_device(&root),
+        crate::update::Source { url: crate::update::DEFAULT_URL.into(), keys: Vec::new() },
+        base_store.wifi(),
+    ));
+    let mut books = Books::with_store(&t, screen, Rc::new(Worker::stub()), base_store.with_updates(updates));
     books.refresh(&t);
     assert!(books.notice.is_some() && books.update_dot, "the notice is there from the first frame");
     let layout = (books.home_view.continue_rect, books.home_view.notice_rect);
