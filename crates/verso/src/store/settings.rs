@@ -367,7 +367,7 @@ pub const LEGACY_DRAWER_TILES: [Tile; 8] = [
 /// it isn't shown, so a saved list can hold one more with Bluetooth in it.
 pub const MAX_DRAWER_TILES: usize = 8;
 fn legacy_drawer_tiles() -> Vec<Tile> {
-    LEGACY_DRAWER_TILES.to_vec()
+    DRAWER_TILES.to_vec()
 }
 /// Skips names this build doesn't know (a newer build's tile, after a
 /// rollback) rather than failing; anything but a list reads as missing.
@@ -686,7 +686,7 @@ mod tests {
     #[test]
     fn drawer_tiles_keep_the_old_set_in_old_files_and_are_fixed_on_read() -> Result<()> {
         let read = |json: &str| serde_json::from_str::<Settings>(json).map(|s| s.drawer_tiles);
-        assert_eq!(read("{}")?, LEGACY_DRAWER_TILES, "existing users keep SSH");
+        assert_eq!(read("{}")?, DRAWER_TILES, "files without drawer_tiles get OPDS");
         assert_eq!(Settings::default().drawer_tiles, DRAWER_TILES, "new installs");
         assert_eq!(Settings::default().drawer_tiles.len(), 8);
         let json = serde_json::to_value(Settings::default())?;
@@ -710,7 +710,7 @@ mod tests {
         assert_eq!(read(r#"{"drawer_tiles":[]}"#)?, [Tile::Settings]);
         // Not a list: as if missing, and the rest of the file still reads.
         let s: Settings = serde_json::from_str(r#"{"drawer_tiles":"wifi","page_flash":3}"#)?;
-        assert_eq!((s.drawer_tiles.as_slice(), s.page_flash), (LEGACY_DRAWER_TILES.as_slice(), 3));
+        assert_eq!((s.drawer_tiles.as_slice(), s.page_flash), (DRAWER_TILES.as_slice(), 3));
         // Cut to 8 with Settings; Bluetooth doesn't count.
         let all = r#"{"drawer_tiles":["exit","wifi","ssh","dark_mode","orientation","refresh","transfer","sleep","report","settings"]}"#;
         assert_eq!(
