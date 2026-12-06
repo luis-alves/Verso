@@ -321,7 +321,7 @@ pictures are in `sleep/`; prepared copies and the last shown are in
   are memory-mapped. The release version stays: a plan whose `from` equals its
   `version` hides Go back, and rolling it back skips no version.
 - **Font modules** install to `verso/fonts/<pack>/` (only scanned font subfolders); changing them updates crengine's font hash and triggers re-layout.
-- **Fork OTA default & OPDS config:** `Source::configured()` defaults to an empty URL unless `VERSO_UPDATE_URL` is set, disabling upstream OTA checks and suppressing stale offers. `Settings::opds` stores OPDS 1.2 catalogs (passwords redacted in `Debug` and `report.sh`). `Theme::for_screen(w, h, dpi)` bumps UI text by +1 pt on large screens (short edge ≥ 140 mm, e.g. Scribe).
+- **Fork OTA default, OPDS & i18n:** `Source::configured()` defaults to an empty URL unless `VERSO_UPDATE_URL` is set, disabling upstream OTA checks and suppressing stale offers. `Settings::opds` stores OPDS 1.2 catalogs (passwords redacted in `Debug` and `report.sh`). `Theme::for_screen(w, h, dpi)` bumps UI text by +1 pt on large screens (short edge ≥ 140 mm, e.g. Scribe). `i18n/` (`UiLanguage::En | Pt`, saved as `ui_language`) translates UI text inside `TextRenderer::ensure_layout` and `DrawCx::section_label`, keeping screens and upstream tests untouched.
 
 ### Dictionary catalog and installer (`verso-update`, `dictionary/downloads.rs`, `verso-dict`)
 

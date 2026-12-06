@@ -1068,8 +1068,9 @@ Two pages are worth a note:
 
 - **Display** has orientation, full page refresh, [Sleep screen](#sleep-screen)
   and **Interface**. Interface has the interface font, **Dark mode**, the
-  [Top Drawer](#top-drawer) tiles and the keyboard layouts. Text sheets never
-  flash in dark mode, which has its own page, with an on/off switch and these settings:
+  [Top Drawer](#top-drawer) tiles, the keyboard layouts and **Language**
+  (`English` or `Português`). Text sheets never flash in dark mode, which has
+  its own page, with an on/off switch and these settings:
   - **Preset:** *Fewer flashes*, *Balanced* (default) or *Less ghosting*. *Less
     ghosting* gives cleaner page updates, with more flicker, on screens that
     support it. A preset sets the next three rows; if you change them yourself,
@@ -1081,15 +1082,6 @@ Two pages are worth a note:
     flash*.
 - **Interface font** (in Display → Interface) replaces Inter, the font of
   buttons, labels, rows and the keyboard, with any font you can pick for
-<<<<<<< HEAD
-  reading, including the Kindle's reading fonts. Titles and the dictionary stay in
-  Literata. The whole interface redraws at once, with one full refresh, and
-  an open book keeps its page. Verso scales the font so its capitals are as
-  tall as Inter's, so nothing moves. Letters the font lacks still draw, from
-  Inter. If the font's file is gone, for example after you remove a font
-  pack, Verso uses Inter and the row says so. It uses your font again when the
-  file comes back. Thin fonts can be hard to read at small sizes on e-ink.
-=======
   reading, including the Kindle's own fonts (such as **Amazon Ember** and
   **Amazon Ember Bold**). Titles and the dictionary stay in Literata. On
   large-screen Kindles (10" and larger, such as the Kindle Scribe), Verso also
@@ -1100,7 +1092,11 @@ Two pages are worth a note:
   example after you remove a font pack, Verso uses Inter and the row says so. It
   uses your font again when the file comes back. Thin fonts can be hard to read
   at small sizes on e-ink.
->>>>>>> 2abcfb8d (Document OPDS 1.2 client, Scribe UI scaling, and disabled upstream OTA)
+- **Language** (in Display → Interface, saved as `"ui_language"` in
+  `settings.json`) switches the entire interface between **English** (default)
+  and **Português** (European Portuguese, including common OPDS catalog
+  navigation labels). Screens redraw immediately and Settings search matches
+  both languages.
 - **Wi-Fi & transfer** has Wi-Fi, Automatic Wi-Fi, Wi-Fi transfer and the **SSH
   server**. The SSH server is Dropbear with `sftp-server`, on port 2222. It
   accepts only key logins, with the keys in
