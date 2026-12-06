@@ -533,6 +533,11 @@ fn translate_dynamic(text: &str) -> Option<String> {
     if let Some(rest) = text.strip_prefix("Starts with ") {
         return Some(format!("Começa por {rest}"));
     }
+    if let Some(rest) = text.strip_prefix("It’s inside ")
+        && let Some(folder) = rest.strip_suffix(", which is chosen")
+    {
+        return Some(format!("Está dentro de {folder}, que está selecionada"));
+    }
 
     // Dates containing English month/weekday names (e.g. "5 December 2026", "Mon, 5 December")
     let date_pt = translate_date_words(text);
@@ -1245,6 +1250,12 @@ const EXACT: &[(&str, &str)] = &[
         "Os novos destaques usam este estilo. Alterá-lo num destaque também atualiza aqui.",
     ),
     ("Auto-rotate", "Rotação automática"),
+    ("Auto-rotate in portrait", "Rotação automática na vertical"),
+    ("Auto-rotate in landscape", "Rotação automática na horizontal"),
+    (
+        "Portrait and Landscape keep that shape and only turn upside down.",
+        "Vertical e Horizontal mantêm essa forma e só rodam ao contrário.",
+    ),
     ("Tap the side that should be the top.", "Toque no lado que deve ficar em cima."),
     ("Full page refresh", "Atualização completa da página"),
     ("Full refresh", "Atualização completa"),

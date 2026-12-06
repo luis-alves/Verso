@@ -65,6 +65,11 @@ mod tests {
         assert_eq!(translate(UiLanguage::Pt, "Downloading 42%"), "A transferir 42%");
         assert_eq!(translate(UiLanguage::Pt, "2 of 5"), "2 de 5");
         assert_eq!(translate(UiLanguage::Pt, "Display › Interface"), "Ecrã › Interface");
+        assert_eq!(translate(UiLanguage::Pt, "Auto-rotate in portrait"), "Rotação automática na vertical");
+        assert_eq!(
+            translate(UiLanguage::Pt, "It’s inside Books, which is chosen"),
+            "Está dentro de Books, que está selecionada"
+        );
         // Book titles / unknown strings pass through untouched.
         assert_eq!(translate(UiLanguage::Pt, "A Wizard of Earthsea"), "A Wizard of Earthsea");
     }
