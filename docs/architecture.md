@@ -121,6 +121,7 @@ z-order (bottom to top): active `Screen` → `TopDrawer` → queued startup
 | `transfer` / `web-*` | `transfer::Session` | Active only while Wi-Fi transfer is open: HTTP server (≤12 connection threads, ≤6 per client address), firewall port 80, `verso-mdns`, 10-minute idle stop, 60 s sleep-timeout refresh. |
 | `update-check` / `update-wake` / `update-download` | `update::Updates` | One-shot HTTPS manifest check (`ureq` + `rustls`; with Automatic Wi-Fi off, a check due after a wake waits up to 2 min for Wi-Fi), archive download, hash/signature check and staging; module installs and removals. |
 | `online-lookup` | `online::Service` | Wikipedia and translation (Google `gtx` or optional DeepL Free/Pro API) requests: at most 3 short-lived threads, each checking Wi-Fi (in Automatic mode, holding it and waiting) before opening a socket; blocking calls can't be aborted, so each tab's `online::Worker` drops obsolete replies by request ID. |
+| `verso-opds` / `verso-opds-dl` | `opds::worker::OpdsWorker` (owned by `OpdsScreen`) | OPDS 1.2 feed/OpenSearch fetches (dropped by request ID, `RedirectAuthHeaders::SameHost` for Basic Auth) and sequential streaming book downloads (`.<name>.part` atomic rename + `library.rescan()`), each acquiring a `wifi::Keeper` `Hold`. |
 | `lipc-wait-event` ×2 | `Kindle::power` / `Kindle::_hal` (children of threads `verso-power` / `verso-hal`) | Stream `com.lab126.powerd` events and `com.lab126.hal` USB events (`PR_SET_PDEATHSIG(SIGTERM)`). The powerd one exiting emits `Event::Quit` so Verso returns cleanly via the launcher; the hal one exiting falls back to powerd for cables. |
 | `verso-remotes` / `verso-remote-port` | `platform::kindle` | Page-turner remotes: opens the ones that appear in `/dev/input` (inotify) and hands them to the UI thread; answers page turns on 127.0.0.1:8323. |
 | `verso-motion` | `Kindle::motion_watcher` | Only while auto-rotate is on and the Kindle is awake: reads the orientation interrupt (`bma_interrupt`, `bma4xy_feature` on the Scribe 2; never grabbed) and the sensor's sysfs x y z (`value` or `acc_value`), and sends turns that held for 1 s through a channel and the waker. |
@@ -319,9 +320,8 @@ pictures are in `sleep/`; prepared copies and the last shown are in
   start, rollback), because fonts register at engine start and word-form packs
   are memory-mapped. The release version stays: a plan whose `from` equals its
   `version` hides Go back, and rolling it back skips no version.
-- **Font modules** install to `verso/fonts/<pack>/` (the only font subfolders
-  scanned). They change crengine's font hash, so each book lays out again;
-  the hash is part of the pre-layout key, so idle pre-layout redoes them.
+- **Font modules** install to `verso/fonts/<pack>/` (only scanned font subfolders); changing them updates crengine's font hash and triggers re-layout.
+- **Fork OTA default & OPDS config:** `Source::configured()` defaults to an empty URL unless `VERSO_UPDATE_URL` is set, disabling upstream OTA checks and suppressing stale offers. `Settings::opds` stores OPDS 1.2 catalogs (passwords redacted in `Debug` and `report.sh`). `Theme::for_screen(w, h, dpi)` bumps UI text by +1 pt on large screens (short edge ≥ 140 mm, e.g. Scribe).
 
 ### Dictionary catalog and installer (`verso-update`, `dictionary/downloads.rs`, `verso-dict`)
 
