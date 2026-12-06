@@ -206,6 +206,14 @@ fn translate_dynamic(text: &str) -> Option<String> {
     }
 
     // OPDS & Downloads
+    if let Some(rest) = text.strip_prefix("Books by ") {
+        return Some(format!("Livros de {rest}"));
+    }
+    if let Some(rest) = text.strip_prefix("Books in the ")
+        && let Some(series) = rest.strip_suffix(" series")
+    {
+        return Some(format!("Livros da série {series}"));
+    }
     if let Some(rest) = text.strip_prefix("Downloading ") {
         return Some(format!("A transferir {rest}"));
     }
@@ -1103,7 +1111,25 @@ const EXACT: &[(&str, &str)] = &[
     ),
     ("Always at the bottom", "Sempre no fundo"),
     ("Fallback for books without an assigned set", "Alternativa para livros sem conjunto"),
-    // OPDS
+    // OPDS (including common Grimmory / Calibre-Web navigation strings)
+    ("Grimmory Catalog", "Catálogo Grimmory"),
+    ("All Books", "Todos os livros"),
+    ("Browse all available books", "Ver todos os livros disponíveis"),
+    ("Recently Added", "Adicionados recentemente"),
+    ("Recently Added Books", "Livros adicionados recentemente"),
+    ("Recently added books", "Livros adicionados recentemente"),
+    ("Libraries", "Bibliotecas"),
+    ("Browse books by library", "Ver livros por biblioteca"),
+    ("Shelves", "Estantes"),
+    ("Browse your personal shelves", "Ver as suas estantes pessoais"),
+    ("Personal shelf collection", "Coleção de estante pessoal"),
+    ("Favorites", "Favoritos"),
+    ("Magic Shelves", "Estantes mágicas"),
+    ("Browse your smart, dynamic shelves", "Ver estantes dinâmicas"),
+    ("Browse books by author", "Ver livros por autor"),
+    ("Browse books by series", "Ver livros por série"),
+    ("Surprise Me", "Surpreende-me"),
+    ("25 random books from the catalog", "25 livros aleatórios do catálogo"),
     ("Choose an OPDS catalog to browse.", "Escolha um catálogo OPDS para navegar."),
     (
         "Tap a book to download · Long-press for details.",
