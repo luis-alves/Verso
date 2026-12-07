@@ -186,7 +186,7 @@ impl Page for UpdatesPage {
                 Row::button("check", "Check for updates", ButtonKind::Secondary)
                     .keywords(&["upgrade", "new version"])
                     .note(note)
-                    .enabled(!self.status.checking && !self.status.disabled),
+                    .enabled(!self.status.checking),
             );
         }
         if self.has_notes {

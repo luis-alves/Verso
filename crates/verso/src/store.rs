@@ -782,11 +782,6 @@ impl Store {
     pub fn with_online(self, service: std::sync::Arc<crate::online::Service>) -> Self {
         Self { online: std::sync::Arc::new(std::sync::OnceLock::from(service)), ..self }
     }
-    /// Uses `updates` instead of the default (disabled) fork update source.
-    #[cfg(test)]
-    pub fn with_updates(self, updates: std::sync::Arc<crate::update::Updates>) -> Self {
-        Self { updates: std::sync::Arc::new(std::sync::OnceLock::from(updates)), ..self }
-    }
     /// Notes that the web app wrote into Verso's live data (`*.json`,
     /// `books`, `annotations`): see `live_data_edited`.
     pub fn note_live_data_edit(&self) {
