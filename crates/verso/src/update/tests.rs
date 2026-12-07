@@ -476,7 +476,11 @@ fn one_check_at_a_time() {
 #[test]
 fn each_platform_reads_its_own_manifest() {
     for (configured, kindle, kobo) in [
-        (None, "https://updates.verso-reader.app/latest.json", "https://updates.verso-reader.app/kobo/latest.json"),
+        (
+            None,
+            "https://github.com/luis-alves/Verso/releases/latest/download/latest.json",
+            "https://github.com/luis-alves/Verso/releases/latest/download/kobo/latest.json",
+        ),
         (Some("http://localhost:8000/"), "http://localhost:8000/latest.json", "http://localhost:8000/kobo/latest.json"),
         (Some("http://localhost:8000/my.json"), "http://localhost:8000/my.json", "http://localhost:8000/my.json"),
     ] {
@@ -912,20 +916,9 @@ fn hints_offer_only_modules_downloads_would_install() {
 }
 
 #[test]
-fn fork_disables_upstream_updates_by_default() {
-    let dir = tempfile::tempdir().unwrap();
-    let radio = FakeRadio::new(true);
-    let keeper = Arc::new(Keeper::new(radio, false));
-    let source = Source { url: String::new(), keys: vec![TEST_KEY.to_owned()] };
-    let updates = Arc::new(Updates::new(Paths { root: dir.path().to_path_buf() }, source, keeper));
-    assert!(updates.is_disabled());
-    let waker = Waker::new(|| {});
-    updates.check_now(&waker);
-    updates.check_on_start(&waker, None);
-    assert!(!updates.checking());
-    assert!(!updates.start(Job::Update(v("9.9.9")), None, &waker));
-    let status = updates.status();
-    assert!(status.disabled);
-    assert!(status.update().is_none());
-    assert!(status.note(|_| String::new()).contains("disabled"));
+fn fork_uses_fork_github_releases_for_updates() {
+    assert_eq!(RELEASES_URL, "https://github.com/luis-alves/Verso/releases/latest/download/");
+    assert_eq!(manifest_url(None, false), "https://github.com/luis-alves/Verso/releases/latest/download/latest.json");
+    assert!(!RELEASES_URL.contains("updates.verso-reader.app"));
+    assert_eq!(verso_update::release_key_names(), ["main", "backup"]);
 }

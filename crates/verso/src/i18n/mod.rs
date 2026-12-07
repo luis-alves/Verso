@@ -84,6 +84,14 @@ mod tests {
         );
         assert_eq!(translate(UiLanguage::Pt, "Chapter 1 · p. 8 (book 12)"), "Chapter 1 · p. 8 (livro 12)");
         assert_eq!(translate(UiLanguage::Pt, "Today: 10m / 1h · 50m left"), "Hoje: 10m / 1h · faltam 50m");
+        // OTA update UI strings
+        assert_eq!(translate(UiLanguage::Pt, "Up to date. Checked 2 hours ago."), "Atualizado. Verificado há 2 horas.");
+        assert_eq!(
+            translate(UiLanguage::Pt, "6.1 MB download · released 7 December 2026"),
+            "transferência de 6.1 MB · lançado em 7 dezembro 2026"
+        );
+        assert_eq!(translate(UiLanguage::Pt, "Downloading… 2.1 of 6.1 MB"), "A transferir… 2.1 de 6.1 MB");
+        assert_eq!(translate(UiLanguage::Pt, "Updated to Verso 0.3.101"), "Atualizado para Verso 0.3.101");
         // Book titles / unknown strings pass through untouched.
         assert_eq!(translate(UiLanguage::Pt, "A Wizard of Earthsea"), "A Wizard of Earthsea");
     }

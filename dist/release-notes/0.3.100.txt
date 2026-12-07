@@ -1,0 +1,10 @@
+Verso 0.3.100 (personal fork based on upstream 0.3.0), with over-the-air updates enabled through this fork's GitHub Releases.
+
+## New
+- Over-the-air updates now check this fork's signed GitHub Releases, so both the Kindle Scribe and Paperwhite 3 can update directly over Wi-Fi.
+- European Portuguese (pt-PT) translations now cover the full over-the-air update and rollback screens.
+
+## Included from this fork
+- OPDS 1.2 catalog client in the Top Drawer.
+- Higher-contrast e-ink typography, Kindle Scribe type scale, and Amazon Ember interface font support.
+- Full European Portuguese (pt-PT) interface localization.

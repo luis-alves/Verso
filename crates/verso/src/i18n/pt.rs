@@ -454,6 +454,9 @@ fn translate_dynamic(text: &str) -> Option<String> {
         return Some(format!("A biblioteca usa agora {rest}"));
     }
     if let Some(rest) = text.strip_prefix("Up to ") {
+        if let Some(when) = rest.strip_prefix("date. Checked ").and_then(|r| r.strip_suffix('.')) {
+            return Some(format!("Atualizado. Verificado {}.", translate(when)));
+        }
         if let Some(n) = rest.strip_suffix(" books can be pinned. Unpin one first.") {
             return Some(format!("Pode fixar até {n} livros. Desafixe um primeiro."));
         }
@@ -482,10 +485,93 @@ fn translate_dynamic(text: &str) -> Option<String> {
     if let Some(rest) = text.strip_prefix("Installed: Verso ") {
         return Some(format!("Instalado: Verso {rest}"));
     }
-    if let Some(rest) = text.strip_prefix("Verso ")
-        && let Some(v) = rest.strip_suffix(" is available")
+    if let Some(rest) = text.strip_prefix("Verso ") {
+        if let Some(v) = rest.strip_suffix(" is available") {
+            return Some(format!("Verso {v} disponível"));
+        }
+        if let Some((v, tail)) = rest.split_once(" is available, a ")
+            && let Some((size, after)) = tail.split_once(" download.")
+        {
+            let mut out = format!("Verso {v} disponível (transferência de {size}).");
+            let mut rem = after;
+            if let Some(r) = rem.strip_prefix(" You skipped it.") {
+                out.push_str(" Ignorou esta versão.");
+                rem = r;
+            }
+            if let Some(when) = rem.strip_prefix(" Checked ").and_then(|r| r.strip_suffix('.')) {
+                out.push_str(&format!(" Verificado {}.", translate(when)));
+            }
+            return Some(out);
+        }
+        if let Some(v) = rest.strip_suffix(" came out in the meantime. Update again to get it.") {
+            return Some(format!("Entretanto saiu o Verso {v}. Atualize novamente para o obter."));
+        }
+    }
+    if let Some(rest) = text.strip_prefix("Tried ")
+        && let Some((when, rest)) = rest.split_once(": ")
     {
-        return Some(format!("Verso {v} disponível"));
+        let (err, checked) = match rest.split_once(" Last checked ") {
+            Some((e, c)) => (e, c.strip_suffix('.')),
+            None => (rest, None),
+        };
+        let mut out = format!("Tentativa ({}): {}", translate(when), translate(err));
+        if let Some(c) = checked {
+            out.push_str(&format!(" Última verificação: {}.", translate(c)));
+        }
+        return Some(out);
+    }
+    if let Some(rest) = text.strip_prefix("The update server had a problem (error ")
+        && let Some(code) = rest.strip_suffix(").")
+    {
+        return Some(format!("O servidor de atualizações teve um problema (erro {code})."));
+    }
+    if let Some(rest) = text.strip_prefix("Downloading… ")
+        && let Some((done, total)) = rest.split_once(" of ")
+    {
+        return Some(format!("A transferir… {done} de {total}"));
+    }
+    if let Some(v) = text.strip_prefix("Update to ") {
+        return Some(format!("Atualizar para {v}"));
+    }
+    if let Some(rest) = text.strip_prefix("Nothing was changed: Verso ")
+        && let Some(v) = rest.strip_suffix(" is still installed.")
+    {
+        return Some(format!("Nada foi alterado: o Verso {v} continua instalado."));
+    }
+    if let Some(rest) = text.strip_prefix("Verso restarts with version ")
+        && let Some((prev, cur)) = rest.split_once(" and won’t offer ").and_then(|(p, r)| {
+            r.strip_suffix(" again. Your books, settings and reading positions stay as they are.").map(|c| (p, c))
+        })
+    {
+        return Some(format!(
+            "O Verso reinicia com a versão {prev} e não volta a oferecer a {cur}. Os seus livros e definições mantêm-se."
+        ));
+    }
+    if let Some(v) = text.strip_prefix("Updated to Verso ") {
+        return Some(format!("Atualizado para Verso {v}"));
+    }
+    if let Some(v) = text.strip_prefix("From Verso ") {
+        return Some(format!("A partir do Verso {v}"));
+    }
+    if let Some(v) = text.strip_prefix("Back to Verso ") {
+        return Some(format!("De volta ao Verso {v}"));
+    }
+    if let Some((size, date)) = text.split_once(" download\nReleased ") {
+        return Some(format!("Transferência de {size}\nLançado em {}", translate_date_words(date)));
+    }
+    if let Some(rest) = text.strip_prefix("The battery is at ")
+        && let Some((pct, min)) = rest
+            .split_once("%. Charge it to ")
+            .and_then(|(p, r)| r.strip_suffix("% or plug in a charger to update.").map(|m| (p, m)))
+    {
+        return Some(format!("A bateria está a {pct}%. Carregue até {min}% ou ligue o carregador para atualizar."));
+    }
+    if let Some(rest) = text.strip_prefix("The update needs ")
+        && let Some(size) = rest.strip_suffix(" more space on the Kindle. Remove some books and try again.")
+    {
+        return Some(format!(
+            "A atualização precisa de mais {size} livres no Kindle. Remova alguns livros e tente novamente."
+        ));
     }
     if let Some(rest) = text.strip_suffix(" not found, using Inter") {
         return Some(format!("{rest} não encontrado, a usar Inter"));
@@ -637,7 +723,10 @@ fn translate_dot_part(part: &str) -> Cow<'_, str> {
         return Cow::Borrowed("Prima sem soltar para detalhes.");
     }
     if let Some(rest) = part.strip_prefix("Checked ") {
-        return Cow::Owned(format!("Verificado: {rest}"));
+        return Cow::Owned(format!("Verificado: {}", translate(rest)));
+    }
+    if let Some(rest) = part.strip_prefix("released ") {
+        return Cow::Owned(format!("lançado em {}", translate_date_words(rest)));
     }
     translate(part)
 }
@@ -1770,6 +1859,111 @@ const EXACT: &[(&str, &str)] = &[
     ),
     ("No notes for this release.", "Sem notas para esta versão."),
     ("Not checked yet.", "Ainda não verificado."),
+    ("Up to date.", "Atualizado."),
+    ("Start Verso normally to install updates.", "Inicie o Verso normalmente para instalar atualizações."),
+    ("Waiting for the update check to finish…", "À espera que a verificação termine…"),
+    ("Couldn't restart", "Não foi possível reiniciar"),
+    (
+        "Verso couldn't save your reading state, so it stayed open. The update is downloaded and installs when you try again.",
+        "O Verso não conseguiu guardar o estado de leitura. A atualização está transferida e será instalada ao tentar novamente.",
+    ),
+    (
+        "Verso restarts by itself once the download is complete. Your books, settings and reading positions stay as they are.",
+        "O Verso reinicia automaticamente após a transferência. Os seus livros, definições e posições mantêm-se intactos.",
+    ),
+    ("Back to the previous version", "De volta à versão anterior"),
+    ("Download undone", "Transferência anulada"),
+    ("Wi-Fi is off. Turn it on to check.", "O Wi-Fi está desligado. Ligue-o para procurar."),
+    ("Wi-Fi hasn’t connected to a network yet.", "O Wi-Fi ainda não está ligado a uma rede."),
+    (
+        "Couldn’t connect to Wi-Fi. Check that a saved network is in range.",
+        "Não foi possível ligar ao Wi-Fi. Verifique se há uma rede guardada ao alcance.",
+    ),
+    ("The update server took too long to answer.", "O servidor de atualizações demorou demasiado a responder."),
+    (
+        "Couldn’t reach the update server. Is the network online?",
+        "Não foi possível contactar o servidor de atualizações. A rede tem internet?",
+    ),
+    (
+        "Couldn’t connect securely. Check the Kindle’s date and time.",
+        "Não foi possível estabelecer ligação segura. Verifique a data e hora do Kindle.",
+    ),
+    ("No release was found on the update server.", "Nenhuma versão encontrada no servidor de atualizações."),
+    (
+        "The update server sent an unexpectedly large file.",
+        "O servidor de atualizações enviou um ficheiro demasiado grande.",
+    ),
+    ("The update address isn’t secure (HTTPS).", "O endereço de atualização não é seguro (HTTPS)."),
+    ("Couldn’t download the release information.", "Não foi possível transferir as informações da versão."),
+    ("This build has no release keys, so it can’t check.", "Esta versão não tem chaves de verificação."),
+    (
+        "This release needs a newer Verso. Install it by hand.",
+        "Esta atualização precisa de um Verso mais recente. Instale-a manualmente.",
+    ),
+    ("The release information is damaged.", "As informações da versão estão danificadas."),
+    ("The release isn’t signed by Verso, so it was ignored.", "A versão não tem assinatura válida e foi ignorada."),
+    (
+        "The server offered an older release than before, so it was ignored.",
+        "O servidor apresentou uma versão mais antiga e foi ignorada.",
+    ),
+    ("Wi-Fi is off", "Wi-Fi desligado"),
+    ("Wi-Fi isn’t connected", "Wi-Fi sem ligação"),
+    ("Couldn’t connect to Wi-Fi", "Sem ligação ao Wi-Fi"),
+    ("Couldn’t connect securely", "Erro de ligação segura"),
+    ("Couldn’t reach the update server", "Servidor de atualizações inacessível"),
+    ("The update failed verification", "Falha na verificação da atualização"),
+    ("This update can’t be installed", "Esta atualização não pode ser instalada"),
+    ("The battery is low", "Bateria fraca"),
+    ("Not enough space", "Espaço insuficiente"),
+    ("Already up to date", "Já está atualizado"),
+    ("A newer version came out", "Saiu uma versão mais recente"),
+    ("Already installed", "Já instalado"),
+    ("Not available", "Indisponível"),
+    ("Already removed", "Já removido"),
+    ("The download stopped", "A transferência parou"),
+    ("Couldn’t save the update", "Não foi possível guardar a atualização"),
+    ("Update cancelled", "Atualização cancelada"),
+    (
+        "Turn on Wi-Fi in Settings → Wi-Fi & transfer, then try again.",
+        "Ligue o Wi-Fi em Definições → Wi-Fi e transferência e tente novamente.",
+    ),
+    (
+        "Wi-Fi is on but hasn’t joined a network yet. Try again in a moment.",
+        "O Wi-Fi está ligado mas ainda sem rede. Tente novamente dentro de instantes.",
+    ),
+    (
+        "The release information was damaged, so nothing was downloaded. Try again later.",
+        "As informações da versão estavam danificadas; nada foi transferido. Tente mais tarde.",
+    ),
+    (
+        "The release isn’t signed by Verso, so nothing was downloaded.",
+        "A versão não tem assinatura válida; nada foi transferido.",
+    ),
+    (
+        "The Kindle’s storage filled up during the download. Remove some books and try again.",
+        "O armazenamento do Kindle encheu durante a transferência. Remova alguns livros e tente novamente.",
+    ),
+    ("Verso is already up to date.", "O Verso já está atualizado."),
+    (
+        "This download needs the newest Verso. Update Verso, then try again.",
+        "Esta transferência precisa da versão mais recente do Verso. Atualize primeiro.",
+    ),
+    ("This download is already installed.", "Esta transferência já está instalada."),
+    ("This download isn’t offered any more.", "Esta transferência já não está disponível."),
+    ("This download isn’t installed.", "Esta transferência não está instalada."),
+    (
+        "The download was interrupted. Try again to continue it.",
+        "A transferência foi interrompida. Tente novamente para continuar.",
+    ),
+    (
+        "The downloaded update was damaged, so nothing was changed. Try again later.",
+        "A atualização transferida estava danificada; nada foi alterado. Tente mais tarde.",
+    ),
+    (
+        "Couldn’t save the update on the Kindle’s storage.",
+        "Não foi possível guardar a atualização no armazenamento do Kindle.",
+    ),
+    ("Update cancelled.", "Atualização cancelada."),
     // v0.3.0: Busy notices, Covers, Book margins, Page numbers, Progress sync
     ("Finding books", "A procurar livros"),
     ("Finding your books", "A procurar os seus livros"),
