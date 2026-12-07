@@ -323,7 +323,7 @@ impl Sizes {
             header_h: t.mm(6.8),
             kpi_pad: t.mm(pick(1.5, 2.1)),
             kpi_inset: t.mm(pick(1.8, 2.4)),
-            pill_w: t.mm(pick(20.0, 21.0)),
+            pill_w: t.mm(pick(20.0, 23.0)),
             kpi_value: TextStyle::new(t.pt(pick(9.8, 11.0)), Weight::SemiBold, Family::Sans),
             bar_value: t.caption.size(t.pt(pick(5.6, 6.2))).gray(INK2),
             bar_label: t.caption.size(t.pt(pick(5.8, 6.4))).gray(INK2),

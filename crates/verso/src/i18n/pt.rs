@@ -150,6 +150,26 @@ fn translate_dynamic(text: &str) -> Option<String> {
     {
         return Some(format!("faltam {time} min"));
     }
+    if let Some(time) = text.strip_suffix(" left")
+        && time.chars().next().is_some_and(|c| c.is_ascii_digit() || c == '<')
+        && (time.ends_with('m') || time.ends_with('h'))
+    {
+        return Some(format!("faltam {time}"));
+    }
+    if let Some(rest) = text.strip_prefix("page ")
+        && !rest.is_empty()
+    {
+        return Some(format!("página {rest}"));
+    }
+    if let Some(rest) = text.strip_prefix("p. ")
+        && let Some((screen, book)) = rest.split_once(" (book ")
+        && let Some(label) = book.strip_suffix(')')
+    {
+        return Some(format!("p. {screen} (livro {label})"));
+    }
+    if let Some(rest) = text.strip_prefix("Another device: ") {
+        return Some(format!("Outro dispositivo: {rest}"));
+    }
     if let Some(rest) = text.strip_prefix("re-reading ") {
         return Some(format!("a reler {rest}"));
     }
@@ -537,6 +557,52 @@ fn translate_dynamic(text: &str) -> Option<String> {
         && let Some(folder) = rest.strip_suffix(", which is chosen")
     {
         return Some(format!("Está dentro de {folder}, que está selecionada"));
+    }
+
+    // Progress sync status, errors & relative ages
+    if let Some(n) = text.strip_suffix(" min ago")
+        && is_num(n)
+    {
+        return Some(format!("há {n} min"));
+    }
+    if let Some(n) = text.strip_suffix(" hours ago")
+        && is_num(n)
+    {
+        return Some(format!("há {n} horas"));
+    }
+    if let Some(n) = text.strip_suffix(" days ago")
+        && is_num(n)
+    {
+        return Some(format!("há {n} dias"));
+    }
+    if let Some(rest) = text.strip_prefix("every ")
+        && let Some(m) = rest.strip_suffix(" min")
+        && is_num(m)
+    {
+        return Some(format!("a cada {m} min"));
+    }
+    if let Some(rest) = text.strip_prefix("Synced ")
+        && let Some(when) = rest.strip_suffix('.')
+    {
+        return Some(format!("Sincronizado {}.", translate(when)));
+    }
+    if let Some((msg, rest)) = text.split_once(". Tried ")
+        && let Some(when) = rest.strip_suffix('.')
+    {
+        return Some(format!("{}. Tentativa: {}.", translate(msg), translate(when)));
+    }
+    if let Some(rest) = text.strip_prefix("Couldn't reach the server: ") {
+        return Some(format!("Não foi possível contactar o servidor: {rest}"));
+    }
+    if let Some(rest) = text.strip_prefix("The server answered ") {
+        if let Some(code) = rest.strip_suffix('.')
+            && is_num(code)
+        {
+            return Some(format!("O servidor respondeu {code}."));
+        }
+        if is_num(rest) {
+            return Some(format!("O servidor respondeu {rest}"));
+        }
     }
 
     // Dates containing English month/weekday names (e.g. "5 December 2026", "Mon, 5 December")
@@ -1704,4 +1770,142 @@ const EXACT: &[(&str, &str)] = &[
     ),
     ("No notes for this release.", "Sem notas para esta versão."),
     ("Not checked yet.", "Ainda não verificado."),
+    // v0.3.0: Busy notices, Covers, Book margins, Page numbers, Progress sync
+    ("Finding books", "A procurar livros"),
+    ("Finding your books", "A procurar os seus livros"),
+    ("Opening book", "A abrir livro"),
+    ("CONTINUE READING", "CONTINUAR A LER"),
+    ("Book margins", "Margens do livro"),
+    ("Covers", "Capas"),
+    ("Cover grids", "Grelha de capas"),
+    ("Stacked covers", "Capas empilhadas"),
+    ("Latest covers", "Capas recentes"),
+    ("Folder icons", "Ícones de pasta"),
+    ("Stretch covers to fill", "Esticar capas para preencher"),
+    ("Fills the cover frame without margins.", "Preenche a moldura da capa sem margens."),
+    ("stretched", "esticadas"),
+    ("stretch covers", "esticar capas"),
+    ("folder previews", "pré-visualização de pastas"),
+    ("Fill the screen with the cover", "Preencher o ecrã com a capa"),
+    ("Sleep cover fills the screen", "A capa de suspensão preenche o ecrã"),
+    ("exit confirmation", "confirmação de saída"),
+    ("Page numbers", "Numeração de páginas"),
+    ("page numbers", "numeração de páginas"),
+    ("Screen pages", "Páginas do ecrã"),
+    ("Book pages", "Páginas do livro"),
+    (
+        "Used in Contents, the Reader Menu, and the lists of highlights and search results. Book pages are the publisher’s when the book has them.",
+        "Usada no Índice, Menu do leitor, destaques e pesquisa. As páginas do livro são as da editora quando existem.",
+    ),
+    ("Progress sync", "Sincronização"),
+    ("progress sync", "sincronização"),
+    ("Sync", "Sincronizar"),
+    ("Syncing…", "A sincronizar…"),
+    ("Synced", "Sincronizado"),
+    ("Sync now", "Sincronizar agora"),
+    ("Sync your reading position now", "Sincronizar a posição de leitura agora"),
+    ("Set up progress sync in Settings first", "Configure a sincronização nas Definições primeiro"),
+    ("Automatic", "Automático"),
+    ("Manual", "Manual"),
+    ("Other", "Outro"),
+    ("Always", "Sempre"),
+    ("Not set", "Não definido"),
+    (
+        "Pick up where you left off on a phone, a web reader or another e-reader, through a BookOrbit or KOReader sync server.",
+        "Continue onde parou noutro dispositivo através de um servidor BookOrbit ou KOReader.",
+    ),
+    ("Check the server", "Verificar o servidor"),
+    ("Send my position", "Enviar a minha posição"),
+    ("Server", "Servidor"),
+    ("Sync server", "Servidor de sincronização"),
+    ("Sync server address", "Endereço do servidor de sincronização"),
+    ("Sync options", "Opções de sincronização"),
+    ("sync options", "opções de sincronização"),
+    ("Sends positions not sent yet and checks the open book.", "Envia posições pendentes e verifica o livro aberto."),
+    (
+        "Wrong username or password. Automatic sync waits until you change the login.",
+        "Utilizador ou palavra-passe incorretos. A sincronização automática aguarda até alterar o início de sessão.",
+    ),
+    ("check only", "só verificar"),
+    ("send only", "só enviar"),
+    ("login not set", "sem início de sessão"),
+    ("just now", "agora mesmo"),
+    ("1 hour ago", "há 1 hora"),
+    ("today", "hoje"),
+    ("yesterday", "ontem"),
+    ("earlier", "antes"),
+    (
+        "This server isn’t encrypted: your login and positions can be read on the network.",
+        "Este servidor não é encriptado: o início de sessão e as posições podem ser lidos na rede.",
+    ),
+    (
+        "KOReader’s public server. Create the account in KOReader first.",
+        "Servidor público do KOReader. Crie primeiro a conta no KOReader.",
+    ),
+    ("Address", "Endereço"),
+    ("Server address", "Endereço do servidor"),
+    ("Username", "Utilizador"),
+    ("Password", "Palavra-passe"),
+    ("Username and password", "Utilizador e palavra-passe"),
+    ("Test connection", "Testar ligação"),
+    ("Testing the connection…", "A testar a ligação…"),
+    ("Connected", "Ligado"),
+    ("Connected: the address and login work.", "Ligado: o endereço e o início de sessão funcionam."),
+    ("Couldn't reach the server", "Não foi possível contactar o servidor"),
+    ("Couldn't reach the server.", "Não foi possível contactar o servidor."),
+    ("Checks the address and login without syncing.", "Verifica o endereço e o início de sessão sem sincronizar."),
+    ("Enter a password", "Introduza uma palavra-passe"),
+    ("An address can’t contain spaces", "Um endereço não pode conter espaços"),
+    ("Start the address with https:// or http://", "Comece o endereço com https:// ou http://"),
+    ("the sync server", "o servidor de sincronização"),
+    ("the sync address", "o endereço de sincronização"),
+    ("the sync username", "o utilizador de sincronização"),
+    ("the sync password", "a palavra-passe de sincronização"),
+    ("Wrong username or password", "Utilizador ou palavra-passe incorretos"),
+    ("Wrong username or password.", "Utilizador ou palavra-passe incorretos."),
+    ("The server refused access", "O servidor recusou o acesso"),
+    ("The server refused access.", "O servidor recusou o acesso."),
+    ("The server is busy", "O servidor está ocupado"),
+    ("The server is busy.", "O servidor está ocupado."),
+    ("The server's answer couldn't be read", "Não foi possível ler a resposta do servidor"),
+    ("The server's answer couldn't be read.", "Não foi possível ler a resposta do servidor."),
+    ("Progress sync is off", "A sincronização está desligada"),
+    ("Progress sync is off.", "A sincronização está desligada."),
+    ("Server login isn't set", "Início de sessão do servidor não definido"),
+    ("Server login isn't set.", "Início de sessão do servidor não definido."),
+    ("Check when a book opens", "Verificar ao abrir um livro"),
+    ("Check when the Kindle wakes", "Verificar ao acordar o Kindle"),
+    ("Only used while Check the server is Automatic.", "Usado apenas com Verificar o servidor em Automático."),
+    (
+        "With both off, checking works as Manual (only Sync now checks).",
+        "Com ambos desligados, a verificação funciona como Manual (apenas Sincronizar agora).",
+    ),
+    ("Send while reading", "Enviar durante a leitura"),
+    (
+        "Sends on a page turn after this time. Closing and sleeping always send.",
+        "Envia ao virar de página após este tempo. Fechar e suspender enviam sempre.",
+    ),
+    ("Only used while Send my position is Automatic.", "Usado apenas com Enviar a minha posição em Automático."),
+    ("Turn Wi-Fi on to sync", "Ligar Wi-Fi para sincronizar"),
+    (
+        "When opening, waking or closing a book, at this battery level or while charging. Sync now always turns Wi-Fi on.",
+        "Ao abrir, acordar ou fechar um livro, com esta bateria ou a carregar. Sincronizar agora liga sempre o Wi-Fi.",
+    ),
+    (
+        "Only used with Automatic Wi-Fi (Settings → Wi-Fi & transfer).",
+        "Usado apenas com Wi-Fi automático (Definições → Wi-Fi e transferência).",
+    ),
+    ("open only", "só ao abrir"),
+    ("wake only", "só ao acordar"),
+    ("checks off", "verificações desligadas"),
+    ("no reading send", "sem envio em leitura"),
+    ("Wi-Fi never", "Wi-Fi nunca"),
+    ("Wi-Fi always", "Wi-Fi sempre"),
+    ("Another device", "Outro dispositivo"),
+    ("Ahead of this page", "À frente desta página"),
+    ("Behind this page", "Atrás desta página"),
+    (
+        "Couldn't find your KOReader position. Opened at the start.",
+        "Não foi possível encontrar a posição do KOReader. Aberto no início.",
+    ),
 ];

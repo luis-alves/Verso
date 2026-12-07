@@ -70,6 +70,20 @@ mod tests {
             translate(UiLanguage::Pt, "It’s inside Books, which is chosen"),
             "Está dentro de Books, que está selecionada"
         );
+        // v0.3.0 progress sync, page numbers, covers & margins
+        assert_eq!(translate(UiLanguage::Pt, "Progress sync"), "Sincronização");
+        assert_eq!(translate(UiLanguage::Pt, "Book margins"), "Margens do livro");
+        assert_eq!(translate(UiLanguage::Pt, "Synced 5 min ago."), "Sincronizado há 5 min.");
+        assert_eq!(
+            translate(UiLanguage::Pt, "Couldn't reach the server. Tried yesterday."),
+            "Não foi possível contactar o servidor. Tentativa: ontem."
+        );
+        assert_eq!(
+            translate(UiLanguage::Pt, "Another device: p. 214 · Go there"),
+            "Outro dispositivo: p. 214 · Ir para lá"
+        );
+        assert_eq!(translate(UiLanguage::Pt, "Chapter 1 · p. 8 (book 12)"), "Chapter 1 · p. 8 (livro 12)");
+        assert_eq!(translate(UiLanguage::Pt, "Today: 10m / 1h · 50m left"), "Hoje: 10m / 1h · faltam 50m");
         // Book titles / unknown strings pass through untouched.
         assert_eq!(translate(UiLanguage::Pt, "A Wizard of Earthsea"), "A Wizard of Earthsea");
     }
