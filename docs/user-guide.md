@@ -976,14 +976,13 @@ a server stays encrypted.
 
 ## 10. Updates, downloads and rollback
 
-On this custom build, automatic and manual upstream update checks are disabled
-by default so official releases don't overwrite your OPDS build (you can
-re-enable them against a custom mirror by setting `VERSO_UPDATE_URL`).
-
-When an update source is configured, Verso checks over HTTPS when it starts and
-when the Kindle wakes, at most every 6 hours, and only over Wi-Fi that is
-already on. You can turn this off with **Settings → Updates & downloads → Check
-automatically**, and check at any time with **Check for updates**.
+Verso checks for updates at this fork's signed GitHub Releases
+(`github.com/luis-alves/Verso`) over HTTPS, and only accepts releases signed
+with this fork's keys (official upstream releases will not overwrite this
+build). It checks when it starts and when the Kindle wakes, at most every
+6 hours, and only over Wi-Fi that is already on. You can turn this off with
+**Settings → Updates & downloads → Check automatically**, and check at any time
+with **Check for updates**.
 
 With Automatic Wi-Fi, Verso also checks whenever Wi-Fi comes on for something
 else. And if a day has passed since the last check when Verso starts or the
