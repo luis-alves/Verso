@@ -1,0 +1,6 @@
+Verso 0.4.101 (personal fork), adding a temporary mid-page reading mark via margin long-press.
+
+## New in this fork build
+- Mid-page reading mark: long-press the left or right page margin beside the line where you stopped to drop a small dot without opening the dictionary card or cluttering Notes/Highlights.
+- Keep holding and drag up or down to adjust the dot's position, long-press on the dot to clear it manually, or turn the page to auto-clear it.
+- Saved per book so the dot stays put across sleep and reopen.
