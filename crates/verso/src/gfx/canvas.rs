@@ -719,7 +719,7 @@ impl Canvas {
 
     /// `blend_mask` with an RGBA image's alpha as the coverage: colour
     /// glyphs (emoji) draw in the text's gray.
-    #[allow(clippy::too_many_arguments)]
+    #[allow(dead_code, clippy::too_many_arguments)]
     pub fn blend_rgba_alpha(&mut self, x: i32, y: i32, w: u32, h: u32, rgba: &[u8], gray: u8, clip: Rect) {
         self.blend_coverage::<4>(x, y, w, h, rgba, gray, clip, None);
     }

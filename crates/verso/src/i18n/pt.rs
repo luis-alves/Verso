@@ -146,12 +146,12 @@ fn translate_dynamic(text: &str) -> Option<String> {
         return Some(format!("{time} restantes no livro"));
     }
     if let Some(time) = text.strip_suffix(" min left")
-        && is_num(time)
+        && is_num(time.strip_prefix('~').unwrap_or(time))
     {
         return Some(format!("faltam {time} min"));
     }
     if let Some(time) = text.strip_suffix(" left")
-        && time.chars().next().is_some_and(|c| c.is_ascii_digit() || c == '<')
+        && time.chars().next().is_some_and(|c| c.is_ascii_digit() || c == '<' || c == '~')
         && (time.ends_with('m') || time.ends_with('h'))
     {
         return Some(format!("faltam {time}"));
@@ -2102,4 +2102,65 @@ const EXACT: &[(&str, &str)] = &[
         "Couldn't find your KOReader position. Opened at the start.",
         "Não foi possível encontrar a posição do KOReader. Aberto no início.",
     ),
+    // v0.4.0: About / System info, RTL page turns, footnotes & hidden sections
+    ("About", "Acerca"),
+    ("About this Kindle", "Acerca deste Kindle"),
+    ("About this Kobo", "Acerca deste Kobo"),
+    ("About this Tolino", "Acerca deste Tolino"),
+    ("Setup, problem reports and About", "Configuração, relatórios e Acerca"),
+    ("Model, memory, storage and CPU", "Modelo, memória, armazenamento e CPU"),
+    ("Device, memory, storage and CPU", "Dispositivo, memória, armazenamento e CPU"),
+    ("RAM & CPU", "RAM e CPU"),
+    ("Device", "Dispositivo"),
+    ("DEVICE", "DISPOSITIVO"),
+    ("Resources", "Recursos"),
+    ("RESOURCES", "RECURSOS"),
+    ("Model", "Modelo"),
+    ("Uptime", "Tempo ativo"),
+    ("RAM free / total", "RAM livre / total"),
+    ("Verso RAM used", "RAM do Verso"),
+    ("Storage free / total", "Espaço livre / total"),
+    ("System CPU", "CPU do sistema"),
+    ("Verso CPU", "CPU do Verso"),
+    ("Load", "Carga"),
+    ("Auto-refresh", "Atualização automática"),
+    ("Readings are taken when the page opens.", "As leituras são feitas ao abrir a página."),
+    (
+        "Re-reads every 3 seconds. The readings include the cost of doing so.",
+        "Relê a cada 3 segundos. As leituras incluem esse custo.",
+    ),
+    ("Refresh system info", "Atualizar info. do sistema"),
+    ("Pages", "Páginas"),
+    ("Leave notes out of progress", "Excluir notas do progresso"),
+    (
+        "For books whose notes are marked up; Contents sets it for one book.",
+        "Para livros com notas marcadas; o Índice define por livro.",
+    ),
+    ("Skip hidden sections when turning pages", "Saltar secções ocultas ao virar páginas"),
+    (
+        "Turns from the main text jump over notes left out of progress.",
+        "Virar páginas no texto principal salta as notas excluídas.",
+    ),
+    ("Count in progress", "Contar no progresso"),
+    ("Leave out of progress", "Excluir do progresso"),
+    ("notes out of progress", "notas excluídas"),
+    ("notes skipped", "notas saltadas"),
+    ("skipping hidden sections", "saltar secções ocultas"),
+    ("Flip page turns for RTL books", "Inverter viragem em livros RTL"),
+    (
+        "In Arabic, Hebrew and other right-to-left books, taps, swipes, the page animation, the progress bar and the menu slider run right to left.",
+        "Em árabe, hebraico e outros livros da direita para a esquerda, toques, deslizes, animação, barra de progresso e deslizador funcionam da direita para a esquerda.",
+    ),
+    ("RTL off", "RTL desligado"),
+    ("RTL page turns", "viragem RTL"),
+    ("book page", "página do livro"),
+    ("real pages", "páginas reais"),
+    ("page turns", "viragem de páginas"),
+    ("turn pages", "virar páginas"),
+    ("Back to the Kobo home", "Voltar ao ecrã inicial do Kobo"),
+    ("Back to the Tolino home", "Voltar ao ecrã inicial do Tolino"),
+    ("To Kobo", "Para o Kobo"),
+    ("To Tolino", "Para o Tolino"),
+    ("Exit to Kobo", "Sair para o Kobo"),
+    ("Exit to Tolino", "Sair para o Tolino"),
 ];

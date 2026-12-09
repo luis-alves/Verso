@@ -328,16 +328,18 @@ impl App {
                 // Straight over the open book, so the figures reflect it.
                 self.open_settings(Some(crate::screens::settings::PageId::About));
             }
-            DrawerEvent::Transfer | DrawerEvent::Opds => {
+            DrawerEvent::Transfer => {
                 self.drop_drawer();
                 let Some(services) = &self.services else { return };
                 let (store, waker) = (services.store.clone(), services.waker.clone());
-                let screen: Box<dyn Screen> = match event {
-                    DrawerEvent::Opds => {
-                        Box::new(crate::screens::opds::OpdsScreen::new(&self.theme, bounds, store, waker))
-                    }
-                    _ => Box::new(crate::screens::transfer::TransferScreen::new(&self.theme, bounds, store, waker)),
-                };
+                let screen = Box::new(crate::screens::transfer::TransferScreen::new(&self.theme, bounds, store, waker));
+                self.stack.push(screen);
+            }
+            DrawerEvent::Opds => {
+                self.drop_drawer();
+                let Some(services) = &self.services else { return };
+                let (store, waker) = (services.store.clone(), services.waker.clone());
+                let screen = Box::new(crate::screens::opds::OpdsScreen::new(&self.theme, bounds, store, waker));
                 self.stack.push(screen);
             }
         }
