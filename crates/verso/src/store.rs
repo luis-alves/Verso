@@ -106,6 +106,27 @@ pub struct BookState {
     /// position save; a malformed list or item reads as nothing.
     #[serde(skip_serializing_if = "Vec::is_empty", deserialize_with = "lenient_sections")]
     pub hidden_sections: Vec<HiddenSection>,
+    /// Temporary mid-page reading mark (margin dot), cleared on page turn.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reading_mark: Option<ReadingMark>,
+}
+/// Which side margin holds a temporary reading mark.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MarginSide {
+    Left,
+    Right,
+}
+/// Temporary mid-page reading mark (a dot in the left or right margin),
+/// persisted with the book so it survives sleep/reopen and auto-cleared on
+/// page turn.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ReadingMark {
+    pub side: MarginSide,
+    /// Vertical position inside the page's text band, in basis points (`0..=10_000`).
+    pub y_bp: u16,
+    /// Start position of the page where the mark was placed (`Page::position`).
+    pub page_position: Position,
 }
 /// A Contents entry left out of progress: its position and level, since a
 /// part and its first chapter can share a position.
