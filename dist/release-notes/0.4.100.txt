@@ -1,0 +1,7 @@
+Verso 0.4.100 (personal fork synced with upstream 0.4.0), bringing all upstream 0.4.0 improvements together with this fork's customizations.
+
+## New in this fork build
+- Synced with upstream Verso 0.4.0 (faster large-book opening, footnotes out of progress, RTL reading, font sizes up to 48 pt, About this Kindle / System tile, clean Top Drawer redraws, and broader dictionary lookup).
+- Added European Portuguese (pt-PT) translations for all new 0.4.0 screens and options (About / RAM / Storage / CPU, footnotes/hidden sections, RTL page turns, and estimated time left).
+- OPDS requests now share the pooled HTTP client with automatic retry on stale connections after Wi-Fi sleep.
+- Kept Amazon Ember and Amazon Ember Bold visible alongside upstream's new device/script font menu filtering.
