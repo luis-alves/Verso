@@ -1,0 +1,5 @@
+Verso 0.4.102 (personal fork), refining the mid-page reading mark to snap to the nearest text line.
+
+## Improved in this fork build
+- Reading mark line snapping: long-pressing or dragging in the left or right margin now snaps the dot to the optical vertical center of the nearest text line instead of landing between lines.
+- Long-pressing an adjacent line moves the dot there, while long-pressing the same line clears it (with free-position fallback beside illustrations or on blank pages).
