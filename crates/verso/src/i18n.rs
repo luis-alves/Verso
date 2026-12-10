@@ -99,7 +99,13 @@ pub fn locale(code: &str) -> L10n {
         return exact;
     }
     let base = trimmed.split(['-', '_']).next().unwrap_or(trimmed);
-    all.iter().find(|l| l.code().eq_ignore_ascii_case(base)).copied().unwrap_or_else(L10n::english)
+    all.iter()
+        .find(|l| {
+            let l_base = l.code().split(['-', '_']).next().unwrap_or(l.code());
+            l_base.eq_ignore_ascii_case(base)
+        })
+        .copied()
+        .unwrap_or_else(L10n::english)
 }
 
 /// Normalizes a saved language code to a supported locale code or `"en"`.

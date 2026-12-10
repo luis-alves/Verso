@@ -186,9 +186,9 @@ pub struct Settings {
     /// The font that replaces Inter in the interface; `None` is Inter.
     /// Settings → Display → Interface → Interface font.
     pub ui_font: Option<UiFont>,
-    /// Interface language code (`"en"`, `"ru"`, ...), matching a `.ftl` file in `locales/`.
-    /// Settings → Display → Interface → Language.
-    #[serde(default = "default_language")]
+    /// Interface language code (`"en"`, `"pt-PT"`, `"ru"`, ...), matching a `.ftl` file in `locales/`.
+    /// Settings → Display → Interface → Language. Accepts legacy fork key `"ui_language"`.
+    #[serde(default = "default_language", alias = "ui_language")]
     pub language: String,
     /// Optional OPDS 1.2 catalogs and download folder (`"opds"` in `settings.json`).
     #[serde(default, skip_serializing_if = "OpdsSettings::is_empty")]
@@ -1065,6 +1065,12 @@ mod tests {
         assert!(json.contains(r#""language":"ru""#), "{json}");
         std::fs::write(&path, json)?;
         assert_eq!(read_settings(&path).unwrap().language, "ru");
+
+        // Legacy fork key `"ui_language": "pt"` migrates to `"pt-PT"` on normalize.
+        std::fs::write(&path, r#"{"ui_language":"pt"}"#)?;
+        let mut loaded = read_settings(&path)?;
+        loaded.normalize();
+        assert_eq!(loaded.language, "pt-PT");
         Ok(())
     }
 
