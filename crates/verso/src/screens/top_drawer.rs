@@ -76,6 +76,7 @@ pub enum Tile {
     Orientation,
     Refresh,
     Transfer,
+    Opds,
     Settings,
     Sleep,
     Exit,
@@ -150,6 +151,8 @@ pub enum DrawerEvent {
     Refresh,
     /// Open Wi-Fi transfer.
     Transfer,
+    /// Open the OPDS catalog browser.
+    Opds,
     /// Open Settings.
     Settings,
     /// Put the Kindle to sleep, as the power button does.
