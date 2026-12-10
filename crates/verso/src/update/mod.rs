@@ -46,11 +46,10 @@ pub use launch::{can_install, mark_started, mark_started_soon, rollback_details}
 #[cfg(test)]
 use status::offered;
 
-/// The newest release, on the R2 bucket that
-/// `.github/workflows/updates-mirror.yml` fills from each published GitHub
-/// Release: each platform's manifest ([`manifest_path`]) under this folder.
-/// Archive URLs resolve against the manifest. `VERSO_UPDATE_URL` replaces it.
-pub const RELEASES_URL: &str = "https://updates.verso-reader.app/";
+/// The fork's newest release folder on GitHub Releases: each platform's
+/// manifest ([`manifest_path`]) under this folder. Archive URLs resolve
+/// against the manifest. `VERSO_UPDATE_URL` replaces it.
+pub const RELEASES_URL: &str = "https://github.com/luis-alves/Verso/releases/latest/download/";
 
 /// A platform's manifest in a release folder: the Kindle's `latest.json`
 /// at its root, the Kobo's in `kobo/` with the Kobo's archives beside it.

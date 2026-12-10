@@ -512,7 +512,11 @@ fn one_check_at_a_time() {
 #[test]
 fn each_platform_reads_its_own_manifest() {
     for (configured, kindle, kobo) in [
-        (None, "https://updates.verso-reader.app/latest.json", "https://updates.verso-reader.app/kobo/latest.json"),
+        (
+            None,
+            "https://github.com/luis-alves/Verso/releases/latest/download/latest.json",
+            "https://github.com/luis-alves/Verso/releases/latest/download/kobo/latest.json",
+        ),
         (Some("http://localhost:8000/"), "http://localhost:8000/latest.json", "http://localhost:8000/kobo/latest.json"),
         (Some("http://localhost:8000/my.json"), "http://localhost:8000/my.json", "http://localhost:8000/my.json"),
     ] {
@@ -929,4 +933,12 @@ fn hints_offer_only_modules_downloads_would_install() {
     let ids = |launcher| offered(modules.clone(), launcher).into_iter().map(|m| m.id).collect::<Vec<_>>();
     assert_eq!(ids(true), ["fonts-serif"]);
     assert!(ids(false).is_empty(), "no launcher to install it");
+}
+
+#[test]
+fn fork_uses_fork_github_releases_for_updates() {
+    assert_eq!(RELEASES_URL, "https://github.com/luis-alves/Verso/releases/latest/download/");
+    assert_eq!(manifest_url(None, false), "https://github.com/luis-alves/Verso/releases/latest/download/latest.json");
+    assert!(!RELEASES_URL.contains("updates.verso-reader.app"));
+    assert_eq!(verso_update::release_key_names(), ["main", "backup"]);
 }
