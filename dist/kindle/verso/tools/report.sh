@@ -527,7 +527,7 @@ settings_summary() {
             val = substr(content, val_start, i - val_start)
             gsub(/[ \t\r\n]+/, " ", val)
             sub(/^ /, "", val); sub(/ $/, "", val)
-            if (key == "deepl_api_key") {
+            if (key == "deepl_api_key" || key == "opds") {
                 if (val != "null" && val != "\"\"") {
                     printf "  %s: <redacted>\n", key
                     printed++

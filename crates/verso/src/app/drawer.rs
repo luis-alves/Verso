@@ -363,6 +363,13 @@ impl App {
                 let screen = Box::new(crate::screens::transfer::TransferScreen::new(&self.theme, bounds, store, waker));
                 self.apply(crate::screens::Action::Push(screen));
             }
+            DrawerEvent::Opds => {
+                self.drop_drawer();
+                let Some(services) = &self.services else { return };
+                let (store, waker) = (services.store.clone(), services.waker.clone());
+                let screen = Box::new(crate::screens::opds::OpdsScreen::new(&self.theme, bounds, store, waker));
+                self.stack.push(screen);
+            }
         }
     }
 

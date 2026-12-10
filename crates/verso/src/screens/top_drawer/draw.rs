@@ -72,6 +72,7 @@ impl TopDrawer {
                 (TileState::Off, tile.icon(), l10n.t("tile-transfer-short"), l10n.t("drawer-web-app"))
             }
             Tile::Transfer => (TileState::Off, tile.icon(), l10n.t("tile-transfer"), l10n.t("drawer-books-files")),
+            Tile::Opds => (TileState::Off, tile.icon(), l10n.t("tile-opds"), l10n.t("drawer-opds-sub")),
             Tile::Settings => (TileState::Off, tile.icon(), l10n.t("tile-settings"), l10n.t("drawer-all-options")),
             Tile::Sleep => (TileState::Off, tile.icon(), l10n.t("tile-sleep"), l10n.t("drawer-now")),
             Tile::Exit => {

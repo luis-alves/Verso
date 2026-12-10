@@ -36,7 +36,8 @@ use serde::{Deserialize, Serialize};
 pub use settings::MAX_DAILY_GOAL_PAGES;
 pub use settings::{
     AutoRotate, DRAWER_TILES, FolderPreview, GoalKind, KeptLight, LibraryView, MAX_DAILY_GOAL_MINS, MAX_DRAWER_TILES,
-    PrelayoutMode, ProgressStyle, Settings, SleepBackground, SleepFit, SleepOrder, SleepShow, UiFont, fix_drawer_tiles,
+    OpdsCatalog, PrelayoutMode, ProgressStyle, Settings, SleepBackground, SleepFit, SleepOrder, SleepShow, UiFont,
+    fix_drawer_tiles,
 };
 #[cfg(test)]
 pub(crate) use settings::{DEFAULT_PAGE_FLASH, LEGACY_DRAWER_TILES};
@@ -1075,6 +1076,22 @@ impl Store {
     /// Verso's data folder (`/mnt/us/verso/data` on the Kindle).
     pub fn root(&self) -> PathBuf {
         self.root.clone()
+    }
+    /// Destination folder for OPDS downloads: explicit `opds.download_folder`
+    /// if configured, else the first configured library folder, else
+    /// `<storage>/books` (or `books`).
+    pub fn opds_download_folder(&self) -> PathBuf {
+        if let Some(folder) = self.settings().opds.download_folder.filter(|p| !p.as_os_str().is_empty()) {
+            return folder;
+        }
+        if let Some(first) = self.library_folders().into_iter().next() {
+            return first;
+        }
+        crate::platform::storage::paths()
+            .storage
+            .as_ref()
+            .map(|s| s.join("books"))
+            .unwrap_or_else(|| PathBuf::from("books"))
     }
     pub fn wordforms_dir(&self) -> PathBuf {
         self.wordforms.clone()
