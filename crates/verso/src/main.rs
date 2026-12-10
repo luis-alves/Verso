@@ -413,7 +413,7 @@ fn run() -> Result<i32> {
     session.push_str("\n=== end session ===");
     log::info!("{session}");
 
-    let theme = ui::theme::Theme::for_dpi(info.dpi);
+    let theme = ui::theme::Theme::for_screen(info.width, info.height, info.dpi);
     let bounds = verso_core::geom::Rect::new(0, 0, info.width as i32, info.height as i32);
     let setup = document::prelayout::book_thread_setup;
     let worker = std::rc::Rc::new(verso_core::document::thread::Worker::new(
