@@ -4,7 +4,7 @@ name: CI
 # package and dist/kindle/kpm/ is packaged whole.
 on:
   push:
-    branches: [master]
+    branches: [master, develop]
     paths-ignore: &docs-only
       - README.md
       - CONTRIBUTING.md
@@ -56,7 +56,7 @@ jobs:
 
   kindle:
     name: Kindle and Kobo builds & ELF guard
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/develop')
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
