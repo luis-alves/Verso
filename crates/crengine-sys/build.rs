@@ -114,9 +114,10 @@ fn emit_link_directives(out: &Path, arm: bool) {
     for lib in LINK_ORDER {
         println!("cargo:rustc-link-lib=static={lib}");
     }
-    // C++ runtime: Zig's libc++ (linked statically) on the Kindle, the system
-    // libstdc++ on the desktop.
-    println!("cargo:rustc-link-lib={}", if arm { "c++" } else { "stdc++" });
+    // C++ runtime: Zig's libc++ (linked statically) on the Kindle, libc++ on
+    // macOS, and the system libstdc++ on Linux desktop.
+    let macos = env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos");
+    println!("cargo:rustc-link-lib={}", if arm || macos { "c++" } else { "stdc++" });
 }
 
 /// Content-addressed cache directory under `VERSO_NATIVE_CACHE` so CI can reuse
