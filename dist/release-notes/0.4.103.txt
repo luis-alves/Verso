@@ -1,0 +1,12 @@
+Verso 0.4.103 (personal fork on develop), synced with latest upstream and migrated to Fluent localization.
+
+## New from upstream
+- Full Fluent localization architecture (including the Wi-Fi transfer web app) with Russian support.
+- Screenshot Top Drawer tile (3-second countdown, tap to cancel) plus dedicated Screenshots and formatted Highlights preview tabs in Wi-Fi transfer.
+- Top Drawer expanded to hold up to 12 tiles.
+- Reading mark polish: removal sticks without finger-jitter re-placing, link/Contents/Back jumps keep the mark, and a toggle in Settings → Reading → Tap zones.
+- Book rendering & hardware fixes: synthesized small caps outside full shaping, Word Symbol/Wingdings list bullets, translucent background rounding (MTK panels), pinned upright framebuffer rotation (including PW3 and Scribe 2), and Voyage page-press buttons.
+
+## Fork highlights
+- Complete European Portuguese (pt-PT) Fluent translation covering device screens, OPDS + Grimmory catalog navigation, and the Wi-Fi transfer web app, with automatic migration from legacy ui_language settings.
+- Kept OPDS 1.2 client (now localized via Fluent), Scribe large-screen UI scale, e-ink contrast darkening LUT, Amazon Ember interface font, and native macOS simulator support.
