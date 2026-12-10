@@ -398,7 +398,7 @@ fn run() -> Result<i32> {
     session.push_str("\n=== end session ===");
     log::info!("{session}");
 
-    let theme = ui::theme::Theme::for_dpi(info.dpi);
+    let theme = ui::theme::Theme::for_screen(info.width, info.height, info.dpi);
     let bounds = geom::Rect::new(0, 0, info.width as i32, info.height as i32);
     let worker = std::rc::Rc::new(document::thread::Worker::new(
         document::Paths::for_device(),
