@@ -238,9 +238,7 @@ impl OpdsScreen {
             if !item.feed.title.is_empty() {
                 localize_feed_text(&item.feed.title, self.l10n).into_owned()
             } else {
-                self.active_catalog
-                    .as_ref()
-                    .map_or_else(|| self.l10n.t("opds-title").into_owned(), |c| c.name.clone())
+                self.active_catalog.as_ref().map_or_else(|| self.l10n.t("opds-title").into_owned(), |c| c.name.clone())
             }
         } else if let Some(cat) = &self.active_catalog {
             cat.name.clone()

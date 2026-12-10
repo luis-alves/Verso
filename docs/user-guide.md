@@ -451,6 +451,7 @@ Reader Menu.
   - **Orientation**
   - **Refresh**, a full-screen flash that clears ghosting
   - **Transfer**
+  - **OPDS**, to browse and download books from configured OPDS 1.2 catalogs
   - **Settings**
 - Other tiles you can add:
   - **SSH**
@@ -515,7 +516,7 @@ keyboard is open. Tapping an arrow turns Auto-rotate off. The tile reads
 **Landscape** when it is on.
 
 **Automatic Wi-Fi** (on by default, in **Settings → Wi-Fi & transfer**) keeps
-Wi-Fi off while you read. Wikipedia, Translate, Wi-Fi transfer, updates,
+Wi-Fi off while you read. Wikipedia, Translate, OPDS, Wi-Fi transfer, updates,
 downloads and a running SSH server turn it on when they need it. It goes off
 again 3 minutes after the last of them is done, and whenever the Kindle
 sleeps. The Wi-Fi tile then reads **Auto**. Tap it to keep Wi-Fi on until the
@@ -1002,6 +1003,35 @@ when you exit to connect over USB, or after 10 minutes without activity.
   Kindle, in **Settings → Reading → Progress sync**. The same network warning
   applies.
 
+### OPDS 1.2 catalogs
+
+The **OPDS** tile in the Top Drawer browses and downloads books from OPDS 1.2
+servers (such as Calibre-Web or Grimmory). Configure one or more catalogs in
+`/mnt/us/verso/data/settings.json`:
+
+```json
+"opds": {
+  "catalogs": [
+    {
+      "name": "My Library",
+      "url": "https://books.example.com/opds",
+      "username": "user",
+      "password": "pass"
+    }
+  ]
+}
+```
+
+- **Browsing and searching:** tap a category to open it, or tap the search bar
+  at the top to search the catalog via OpenSearch. Back walks up your catalog
+  history one screen at a time.
+- **Downloading:** tap a book to download it in the background (preferring EPUB,
+  then PDF, FB2, CBZ and TXT). Downloads save into your library folder (or the
+  optional `"download_folder"` inside `"opds"`) and appear in your library as
+  soon as they finish. Long-press a book to view its synopsis, format and size,
+  or to download it again.
+- **Privacy:** OPDS credentials are excluded from problem reports.
+
 ---
 
 ## 8. Importing from KOReader
@@ -1155,11 +1185,13 @@ a server stays encrypted.
 
 ## 10. Updates, downloads and rollback
 
-Verso checks for updates at `updates.verso-reader.app`, a mirror of the
-GitHub Releases, over HTTPS. It checks when it starts and when the Kindle
-wakes, at most every 6 hours, and only over Wi-Fi that is already on. You can
-turn this off with **Settings → Updates & downloads → Check automatically**,
-and check at any time with **Check for updates**.
+Verso checks for updates at this fork's signed GitHub Releases
+(`github.com/luis-alves/Verso`) over HTTPS, and only accepts releases signed
+with this fork's keys (official upstream releases will not overwrite this
+build). It checks when it starts and when the Kindle wakes, at most every
+6 hours, and only over Wi-Fi that is already on. You can turn this off with
+**Settings → Updates & downloads → Check automatically**, and check at any time
+with **Check for updates**.
 
 With Automatic Wi-Fi, Verso also checks whenever Wi-Fi comes on for something
 else. And if a day has passed since the last check when Verso starts or the
@@ -1264,17 +1296,21 @@ Two pages are worth a note:
     flash*.
 - **Interface font** (in Display → Interface) replaces Inter, the font of
   buttons, labels, rows and the keyboard, with any font you can pick for
-  reading, including the Kindle's reading fonts. Titles and the dictionary stay in
-  Literata. The whole interface redraws at once, with one full refresh, and
-  an open book keeps its page. Verso scales the font so its capitals are as
-  tall as Inter's, so nothing moves. Letters the font lacks still draw, from
-  Inter. If the font's file is gone, for example after you remove a font
-  pack, Verso uses Inter and the row says so. It uses your font again when the
-  file comes back. Thin fonts can be hard to read at small sizes on e-ink.
+  reading, including the Kindle's own fonts (such as **Amazon Ember** and
+  **Amazon Ember Bold**). Titles and the dictionary stay in Literata. On
+  large-screen Kindles (10" and larger, such as the Kindle Scribe), Verso also
+  scales interface text up slightly for comfortable reading. The whole interface
+  redraws at once, with one full refresh, and an open book keeps its page. Verso
+  scales the font so its capitals are as tall as Inter's, so nothing moves.
+  Letters the font lacks still draw, from Inter. If the font's file is gone, for
+  example after you remove a font pack, Verso uses Inter and the row says so. It
+  uses your font again when the file comes back. Thin fonts can be hard to read
+  at small sizes on e-ink.
 - **Language** (in Display → Interface) sets the language of Verso's menus,
-  buttons and messages: English or Russian. The change applies at once, with
-  one full refresh. Text that isn't translated yet shows in English. Choosing a
-  language also adds its keyboard layout, when Verso has one.
+  buttons, Wi-Fi transfer web app and messages: English, Português (European
+  Portuguese) or Russian. The change applies at once, with one full refresh.
+  Text that isn't translated yet shows in English. Choosing a language also adds
+  its keyboard layout, when Verso has one.
 - **Advanced → Background prelayout** lets Verso prepare books you’re likely
   to read next so they open faster. Verso starts after five seconds of
   inactivity on Home or in Library. **Automatic** (the default) skips this
@@ -1292,7 +1328,6 @@ Two pages are worth a note:
 - **Wi-Fi & transfer** has Wi-Fi, Automatic Wi-Fi, Wi-Fi transfer, **Require
   code** for the web app, and the **SSH server**. The SSH server is Dropbear
   with `sftp-server`, on port 2222. It
-  accepts only key logins, with the keys in
   `/mnt/us/verso/ssh/authorized_keys`, and announces itself as `verso.local`.
   Turning Wi-Fi off here also stops SSH, and turning Wi-Fi back on doesn't
   restart it.

@@ -43,7 +43,9 @@ impl OpdsError {
             OpdsError::Fetch(FetchError::Status(code)) => l10n.fmt("opds-err-http", &[("code", (*code as u64).into())]),
             OpdsError::Fetch(FetchError::TooLarge(_)) => l10n.t("opds-err-too-large").into_owned(),
             OpdsError::Fetch(FetchError::Insecure(_)) => l10n.t("opds-err-insecure").into_owned(),
-            OpdsError::Fetch(FetchError::Other(msg)) => l10n.fmt("opds-err-network", &[("detail", msg.as_str().into())]),
+            OpdsError::Fetch(FetchError::Other(msg)) => {
+                l10n.fmt("opds-err-network", &[("detail", msg.as_str().into())])
+            }
             OpdsError::Parse(msg) => l10n.fmt("opds-err-parse", &[("detail", msg.as_str().into())]),
             OpdsError::Io(msg) => l10n.fmt("opds-err-io", &[("detail", msg.as_str().into())]),
             OpdsError::Cancelled => l10n.t("opds-err-cancelled").into_owned(),
