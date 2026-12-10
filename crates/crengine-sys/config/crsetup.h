@@ -46,11 +46,13 @@
 #define GRAY_BACKBUFFER_BITS                 2
 #define GRAY_INVERSE                         0
 
-/* Streams (glibc has off64_t). */
-#define HAVE_OFF64_T                         1
-#define HAVE_STAT64                          1
-#ifndef _LARGEFILE64_SOURCE
-# define _LARGEFILE64_SOURCE                 1
+/* Streams (glibc has off64_t; macOS off_t/stat are already 64-bit). */
+#ifndef __APPLE__
+# define HAVE_OFF64_T                        1
+# define HAVE_STAT64                         1
+# ifndef _LARGEFILE64_SOURCE
+#  define _LARGEFILE64_SOURCE                1
+# endif
 #endif
 #define LVLONG_FILE_SUPPORT                  0
 #define USE_ANSI_FILES                       0
