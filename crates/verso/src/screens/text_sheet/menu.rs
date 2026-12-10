@@ -10,6 +10,7 @@ use super::*;
 /// Helvetica Neue LT … Kindle, Kindle Symbol, Code2000, the bold file of
 /// STBShusong registering as its own family), so an unknown one stays out.
 pub(super) const KINDLE_FONTS: &[(&str, Listed)] = &[
+    ("Amazon Ember", Listed::Always),
     ("Amazon Ember Bold", Listed::Always),
     ("Baskerville", Listed::Always),
     ("Bookerly", Listed::Always),

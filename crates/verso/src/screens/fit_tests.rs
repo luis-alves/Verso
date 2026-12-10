@@ -15,8 +15,8 @@ fn every_sheet_fits_every_screen() {
     let mut errors = Vec::new();
     for &loc in crate::i18n::locales() {
         for (font, text) in [("Inter", &mut TextRenderer::new()), ("Literata", &mut serif)] {
-            for (w, h, dpi) in SCREENS {
-                let (t, screen) = (Theme::for_dpi(dpi), Rect::new(0, 0, w, h));
+            for (w, h, dpi) in SCREENS.into_iter().chain([(1860, 2480, 300), (2480, 1860, 300)]) {
+                let (t, screen) = (Theme::for_screen(w as u32, h as u32, dpi), Rect::new(0, 0, w, h));
                 let mut samples = super::books::fit_samples(&t, screen, text, loc);
                 samples.extend(super::settings::fit_samples(&t, screen, text, loc));
                 samples.extend(super::prompts::fit_samples(&t, screen, text, loc));

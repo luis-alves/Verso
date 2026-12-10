@@ -277,6 +277,26 @@ impl Families {
     }
 }
 
+/// E-ink coverage darkening LUT (`(a/255)^0.62`): pushes anti-aliased glyph
+/// and icon edge pixels toward ink so thin UI strokes stay crisp on 16-level
+/// e-ink panels without breaking smooth curves.
+pub(crate) fn eink_alpha_lut() -> &'static [u8; 256] {
+    static LUT: std::sync::OnceLock<[u8; 256]> = std::sync::OnceLock::new();
+    LUT.get_or_init(|| {
+        let mut table = [0u8; 256];
+        for (i, slot) in table.iter_mut().enumerate() {
+            *slot = if i == 0 {
+                0
+            } else if i == 255 {
+                255
+            } else {
+                ((i as f32 / 255.0).powf(0.62) * 255.0).round().clamp(1.0, 255.0) as u8
+            };
+        }
+        table
+    })
+}
+
 pub struct TextRenderer {
     fonts: FontSystem,
     families: Families,
@@ -958,9 +978,10 @@ fn draw_glyph(
     let Some(image) = glyphs.get_image(fonts, phys.cache_key) else { return };
     let p = image.placement;
     let (x, y) = (phys.x + p.left, phys.y - p.top);
+    let lut = eink_alpha_lut();
     match image.content {
-        SwashContent::Mask => canvas.blend_mask(x, y, p.width, p.height, &image.data, gray, clip),
-        SwashContent::Color => canvas.blend_rgba_alpha(x, y, p.width, p.height, &image.data, gray, clip),
+        SwashContent::Mask => canvas.blend_mask_lut(x, y, p.width, p.height, &image.data, gray, clip, lut),
+        SwashContent::Color => canvas.blend_rgba_alpha_lut(x, y, p.width, p.height, &image.data, gray, clip, lut),
         SwashContent::SubpixelMask => {}
     }
 }
