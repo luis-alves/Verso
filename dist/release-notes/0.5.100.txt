@@ -1,0 +1,14 @@
+Verso 0.5.100 (personal fork on develop), synced with upstream v0.5.1.
+
+## New from upstream (v0.5.0 + v0.5.1)
+- Adjustable highlight handles, stable generated page numbers (Characters per page), and paragraph spacing controls.
+- Comic and manga reading modes (Panels, Grid, Right to left, long-press zoom) plus Standalones in Series and alphabetical jump letters.
+- Daily reading goals in pages or time, separate full-refresh intervals for book pages and menus/library, and in-app User guide in Settings → Help.
+- Ambient light Auto mode and Light/Warmth tap toggles in the Top Drawer, double-tap to turn pages on supported Kindles, and a sleep picture thumbnail picker with cover backgrounds.
+- Kindle memory savings: the launcher stops unused Amazon background services while Verso runs (plus Stop the Kindle Store in Settings → Advanced) and restores them on exit.
+- Progress sync CrossPoint preset, filename matching, optional book details, optional code-free Wi-Fi transfer on trusted networks, in-app dictionary deletion, and faster reopening of very large books.
+- Upstream v0.5.1 fixes: page-turn buttons and swipes in the sleep picture picker and Language list, dictionary card layout overlap fix, and diagnostic lookup logging.
+
+## Fork highlights
+- Complete European Portuguese (pt-PT) Fluent localization updated for all v0.5.1 strings (0 missing across 2,279 messages).
+- Kept OPDS 1.2 client (localized via Fluent), Scribe large-screen UI scale (with scaled Reading stats goal pill), e-ink contrast darkening LUT, Amazon Ember interface font (now also unhidden upstream), and native macOS simulator support.
