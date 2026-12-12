@@ -66,6 +66,8 @@ month-genitive-12 = Dezembro
 date-release = { $day } de { $month } de { $year }
 clock-date = { $day } { $month } { $year }
 clock-date-short = { $day } { $month }
+clock-am = { $time } AM
+clock-pm = { $time } PM
 clock-since-today = hoje às { $time }
 clock-since-yesterday = ontem às { $time }
 clock-since-month-day = a { $day } de { $month }
@@ -128,6 +130,12 @@ status-unread = Por ler
 status-finished = Terminado
 status-did-not-finish = Abandonado
 library-unknown-author = Autor desconhecido
+library-standalones = Avulsos
+library-count-standalones =
+    { $count ->
+        [one] { $count } avulso
+       *[other] { $count } avulsos
+    }
 library-language-unknown = Desconhecido
 library-language-detected = { $language } (detetado)
 library-language-detected-tagged = { $language } (detetado; marcado como { $tagged })
@@ -361,6 +369,7 @@ sync-err-too-many-requests = O servidor está ocupado
 sync-err-status = O servidor respondeu { $code }
 sync-err-network = Não foi possível contactar o servidor: { $error }
 sync-err-unreadable = Não foi possível ler a resposta do servidor
+sync-err-not-kept = O servidor não manteve a posição: verifique o endereço e o utilizador
 sync-err-off = A sincronização está desligada
 sync-err-no-login = Início de sessão do servidor não definido
 sync-err-storage = Não foi possível ler o estado guardado da sincronização
@@ -408,9 +417,11 @@ sleep-refused-failed = Não foi possível suspender o { $device }
 report-saved = Relatório guardado: { $name }
 report-failed = Não foi possível criar o relatório
 report-sheet-title = Relatório de problemas guardado
-report-sheet-body =
+report-sheet-saved =
     Guardado em:
-    verso/reports/{ $filename }
+    { $path }
+
+    Copie-o em Transferir Wi-Fi → Ficheiros → Relatórios (ou por USB) e anexe-o a um relatório de erro. Os nomes dos livros foram removidos.
 
 screenshot-countdown =
     { $count ->
@@ -423,6 +434,7 @@ screenshot-saved = Captura de ecrã guardada: { $name }
 screenshot-no-space = Sem espaço suficiente para a captura de ecrã
 screenshot-frozen = Não é possível guardar enquanto o Verso reinicia
 toast-save-auto-rotate-failed = Não foi possível guardar a rotação automática
+toast-save-auto-brightness-failed = Não foi possível guardar o brilho automático
 toast-save-dark-mode-failed = Não foi possível guardar o modo escuro
 toast-save-page-animation-failed = Não foi possível guardar a animação
 toast-save-page-buttons-failed = Não foi possível guardar os botões de página
@@ -482,6 +494,7 @@ drawer-in-seconds = Em { $seconds } s
 drawer-wifi-off = Wi-Fi desligado
 drawer-waiting-wifi = A aguardar Wi-Fi…
 drawer-light = Luz
+drawer-auto-brightness = Auto
 drawer-warmth = Calor
 drawer-rotation = Rotação
 drawer-problems = Diagnóst.
@@ -520,6 +533,9 @@ page-view-contrast = Contraste
 page-view-page = Página
 page-view-width = Largura
 page-view-columns = Colunas
+page-view-grid = Grelha
+page-view-panels = Painéis
+page-view-direction = Direita para esquerda
 
 ## Folders, Folder Choice, Dictionary Folders & KOReader Import
 
@@ -778,6 +794,8 @@ settings-page-help = Ajuda
 settings-page-advanced = Avançado
 settings-page-dark-mode = Modo escuro
 settings-page-sleep-screen = Ecrã de suspensão
+settings-page-sleep-options = Imagens
+settings-page-sleep-picture = Imagem de suspensão
 settings-page-language = Idioma
 settings-page-translate = Traduzir
 settings-page-library-folders = Pastas da biblioteca
@@ -797,6 +815,7 @@ settings-page-interface-font = Tipo de letra da interface
 settings-page-progress-sync = Sincronização
 settings-page-sync-server = Servidor
 settings-page-sync-options = Opções de sincronização
+settings-page-refresh = Refrescamento completo
 settings-short-lookup = Dicionários
 settings-short-updates = Atualizações
 settings-short-about = Acerca
@@ -810,6 +829,8 @@ settings-kw-updates = versão, atualizar, atualizações
 settings-kw-help = ajuda, suporte, erro, relatório
 settings-kw-dark-mode = noite, inverter, escuro
 settings-kw-sleep-screen = protetor de ecrã, fundo, capa, suspensão
+settings-kw-sleep-options = protetor de ecrã, fundo, ordem, ajustar, imagens, aleatório, selecionada
+settings-kw-sleep-picture = protetor de ecrã, fundo, imagem, foto, selecionada, fixa, única
 settings-kw-language = idioma, língua, português, inglês, interface
 settings-kw-translate = deepl, google, traduzir, tradução
 settings-kw-top-drawer = atalhos, definições rápidas, menu superior
@@ -825,9 +846,10 @@ settings-kw-highlights = sublinhado, rasurado, riscado, destaques, realces
 settings-kw-text-files = txt, texto simples, readme
 settings-kw-interface = aspeto, idioma, interface
 settings-kw-interface-font = tipo de letra, interface, menus, inter
-settings-kw-progress-sync = sincronizar, sincronização, bookorbit, koreader, servidor, kosync, posição
-settings-kw-sync-server = sincronizar, bookorbit, koreader, kosync, endereço, início de sessão, palavra-passe
-settings-kw-sync-options = sincronizar, abrir, acordar, intervalo, wi-fi, bateria
+settings-kw-progress-sync = sincronizar, sincronização, bookorbit, koreader, crosspoint, servidor, kosync, posição
+settings-kw-sync-server = sincronizar, bookorbit, koreader, crosspoint, kosync, endereço, início de sessão, palavra-passe, detalhes, título, metadados
+settings-kw-sync-options = sincronizar, abrir, acordar, intervalo, wi-fi, bateria, corresponder
+settings-kw-refresh = sombras, piscar, refrescar, refrescamento, e-ink
 settings-kw-about = dispositivo, sistema, modelo, memória, ram, armazenamento, cpu, firmware, tempo ligado, monitor, versão
 settings-what-auto-rotate = a rotação automática
 settings-what-auto-wifi = Wi-Fi automático
@@ -844,15 +866,19 @@ settings-what-highlight-style = o estilo de destaque
 settings-what-home = Início
 settings-what-interface-font = o tipo de letra da interface
 settings-what-keyboard-layouts = os teclados
+settings-what-kindle-store = a definição da Loja Kindle
 settings-what-koreader = Progresso do KOReader
 settings-what-language = o idioma
 settings-what-notes-progress = notas excluídas
 settings-what-orientation = a orientação
 settings-what-page-animation = a animação de página
 settings-what-page-buttons = os botões de página
+settings-what-double-tap = o duplo toque
 settings-what-page-layout = o esquema da página
+settings-what-page-chars = carateres por página
 settings-what-page-numbers = numeração de páginas
 settings-what-page-refresh = o refrescamento de página
+settings-what-screen-refresh = o refrescamento de menus
 settings-what-progress-bars = as barras de progresso
 settings-what-progress-sync = sincronização
 settings-what-provider = o fornecedor de tradução
@@ -868,8 +894,10 @@ settings-what-sync-password = a palavra-passe de sincronização
 settings-what-sync-server = o servidor de sincronização
 settings-what-sync-username = o utilizador de sincronização
 settings-what-tap-zones = as zonas de toque
+settings-what-transfer-code = o código de transferência
 settings-what-text = as definições de texto
 settings-what-text-files = os ficheiros de texto
+settings-what-prelayout = a paginação em segundo plano
 settings-what-text-shaping = a formatação de texto
 settings-what-update-checks = as verificações de atualizações
 
@@ -916,17 +944,26 @@ advanced-shaping-freetype-note = Mais simples e rápida, mas sem ligaduras e com
 advanced-summary-shaping = formatação { $shaping }
 advanced-summary-hanging = pontuação saliente
 advanced-summary-confirm-exit = confirmação de saída
+advanced-summary-kindle-store-kept = Loja Kindle ativa
 advanced-summary-developer = modo de programador
 advanced-shaping = Formatação de texto
 advanced-hanging = Pontuação saliente
 advanced-hanging-note = A pontuação no fim da linha avança para a margem.
 advanced-next-book = Ambos aplicam-se no próximo livro que abrir.
+advanced-prelayout = Paginação em segundo plano
+advanced-prelayout-auto = Automático
+advanced-prelayout-charging = Apenas a carregar
+advanced-prelayout-note = Prepara livros em repouso para abrirem mais depressa.
+advanced-kw-prelayout = bateria, carregar, preparar livros, cache, desempenho
 advanced-confirm-exit = Confirmar antes de sair
 advanced-confirm-exit-note = Perguntar antes de fechar o Verso e se deve parar o SSH caso esteja ativo.
+advanced-kindle-store = Parar a Loja Kindle
+advanced-kindle-store-note = Liberta cerca de 10 MB enquanto o Verso corre. Aplica-se na próxima vez que abrir o Verso.
 advanced-developer = Programador
 advanced-kw-shaping = ligaduras, escritas, tipos de letra
 advanced-kw-hanging = tipografia, margem
 advanced-kw-confirm-exit = sair, fechar, ssh
+advanced-kw-kindle-store = memória, ram, amazon, stored, serviços
 advanced-kw-developer = depuração, programador
 
 ## Settings: Dark Mode & Display & Interface
@@ -971,9 +1008,20 @@ display-summary-refresh-every-pages =
 display-summary-dark = modo escuro
 display-orientation = Orientação
 display-auto-rotate-note = Vertical e Horizontal mantêm essa forma e só rodam ao contrário.
-display-full-refresh = Refrescamento completo
 display-refresh-every-page = Todas
 display-full-refresh-note = Limpa sombras. Os capítulos e imagens refrescam sempre.
+refresh-pages = Páginas do livro
+refresh-pages-search = Refrescamento completo das páginas do livro
+refresh-screens = Menus e biblioteca
+refresh-screens-search = Refrescamento completo de menus e biblioteca
+refresh-screens-note = Conta cada ecrã que abre ou fecha e cada página de uma lista. As capas da biblioteca já refrescam.
+refresh-every-screen = Todos
+refresh-every-3 = Cada 3
+refresh-summary-screens =
+    { $count ->
+        [one] menus em cada ecrã
+       *[other] menus a cada { $count } ecrãs
+    }
 display-page-animation = Animação de página
 display-page-animation-note = Um deslize na página ao virar.
 display-kw-orientation = rodar, rotação, horizontal, vertical
@@ -981,6 +1029,7 @@ display-kw-auto-rotate = sensor, orientação, vertical, horizontal, bloquear
 display-kw-flash = sombras, piscar, refrescar, refrescamento
 display-kw-animation = animação, deslizar, virar página
 interface-font-not-found = { $font } não encontrado, a usar Inter
+interface-page-sub = Tipo de letra, Modo escuro, Menu superior, Teclados e Idioma
 interface-kw-keyboard = idioma, escrita, português, russo, dinamarquês
 keyboard-kw-layout = teclado, disposição, idioma
 keyboard-layouts-note = Com mais do que um ativo, a tecla globo alterna entre eles.
@@ -1020,11 +1069,15 @@ drawer-always-last = Sempre no fim
 drawer-full = Até 12 atalhos. Desative um primeiro.
 help-create-report = Criar relatório de diagnóstico
 help-creating-report = A criar relatório…
+help-open-guide = Guia do utilizador
+help-open-guide-note = O manual do Verso para esta versão: instalação, leitura, biblioteca, dicionários e definições. Está em inglês.
+help-kw-guide = manual, guia, instruções
 help-run-setup = Executar configuração novamente
 help-run-setup-note = Mostra novamente o assistente inicial: pastas, virar páginas e KOReader.
 help-create-report-note = Ficheiro de texto com versão, definições e registo recente (sem nomes de livros).
 help-kw-setup = primeira vez, boas-vindas, configuração
 help-kw-report = erro, registo, opinião, suporte
+user-guide-title = Guia do utilizador do Verso
 library-preview-stack = Pilha
 library-preview-latest = Recentes
 library-preview-icon = Ícone
@@ -1082,6 +1135,7 @@ progress-kw-style = leitura, percentagem, pontos
 progress-kw-length = tamanho, comprimento, páginas
 folders-add = Adicionar pasta
 lookup-dictionaries = Dicionários
+lookup-page-sub = Dicionários, Obter dicionários e Traduzir
 lookup-dictionaries-sub = Conjuntos StarDict, ordem e pastas
 lookup-get-dictionaries = Obter dicionários
 lookup-get-dictionaries-sub = Dicionários gratuitos para transferir
@@ -1113,7 +1167,9 @@ zones-standard-note = Toque à esquerda para recuar e noutro ponto para avançar
 zones-left-handed-note = Toque à direita para recuar e noutro ponto para avançar.
 zones-halves-note = Toque na metade esquerda para recuar e na direita para avançar.
 zones-swipe-tail = Deslizar para a esquerda ou direita também vira páginas. Toque no centro para o Menu de leitura.
-zones-rtl-off = RTL desligado
+zones-rtl-turned-off = viragem RTL desligada
+zones-summary-corner = toque no canto para marcar desligado
+zones-summary-mark = marca de leitura desligada
 zones-label = Zonas de toque
 zones-corner = Toque no canto superior direito para marcar
 zones-reading-mark = Manter premido na margem para marcar linha
@@ -1136,20 +1192,25 @@ pages-hide-notes = Excluir notas do progresso
 pages-hide-notes-note = Para livros com notas marcadas; o Índice define por livro.
 pages-skip-hidden = Saltar secções ocultas ao virar páginas
 pages-skip-hidden-note = Virar páginas no texto principal salta as notas excluídas.
+pages-chars = Carateres por página
+pages-chars-note = Quantos carateres formam uma página gerada num livro sem numeração da editora.
+pages-kw-chars = gerado, carateres, página do livro, páginas estáveis
 pages-kw-numbers = página do livro, editora, páginas reais, numeração
 pages-kw-hide-notes = notas de rodapé, notas de fim, ocultas, não linear, percentagem
 pages-kw-skip-hidden = notas de rodapé, notas de fim, notas, não linear, virar páginas
 reading-summary-zones = zonas { $zone }
 reading-summary-font = { $font } { $size } pt
-reading-summary-bookmark-corner = canto marcador
 reading-summary-koreader = Verificar KOReader
 reading-summary-sync = sincronização
 reading-swap-buttons = Trocar botões de página
 reading-swap-buttons-note = Cada botão vira para o lado oposto.
+reading-double-tap = Duplo toque para virar páginas
+reading-double-tap-note = Dê dois toques atrás ou na lateral do Kindle para avançar de página.
 reading-koreader = Verificar progresso do KOReader
 reading-koreader-note = Ao abrir um livro, propor a posição mais recente do KOReader.
 reading-kw-sync = bookorbit, servidor, posição, sincronizar
 reading-kw-swap = inverter, botões, teclas
+reading-kw-double-tap = toque, atrás, moldura, gesto, página seguinte
 reading-kw-koreader = sincronizar, posição, koreader
 highlights-style = Estilo
 highlights-colour = Cor
@@ -1169,19 +1230,28 @@ sleep-show-pictures = Imagens
 sleep-show-cover-while-reading = Capa a ler
 sleep-order-shuffle = Aleatório
 sleep-order-in-order = Por ordem
+sleep-order-selected = Selecionada
 sleep-fit-fill = Preencher
 sleep-fit-fit = Ajustar
 sleep-bg-transparent = Transparente
 sleep-bg-white = Branco
 sleep-bg-black = Preto
 sleep-cover-note = A capa do livro que está a ler ou leu por último. Para usar as suas imagens, escolha Imagens.
+sleep-summary-cover-fill = capa preenchida
+sleep-summary-cover-on-white = branco atrás
 sleep-folder-note = Coloque imagens PNG ou JPEG em verso/sleep por USB, ou em Transferir Wi-Fi → Ficheiros → Imagens de suspensão.
+sleep-subfolders-note = Imagens em subpastas de verso/sleep não são usadas.
 sleep-show = Mostrar
 sleep-show-search = O ecrã de suspensão mostra
 sleep-cover-fill = Preencher o ecrã com a capa
 sleep-cover-fill-search = A capa de suspensão preenche o ecrã
+sleep-cover-background = Fundo da capa
+sleep-cover-background-search = Fundo da capa de suspensão
 sleep-order = Ordem
 sleep-order-search = Ordem das imagens
+sleep-picture = Imagem
+sleep-none = Nenhuma
+sleep-picture-empty = Ainda sem imagens prontas. { $folder }
 sleep-fit = Ajustar
 sleep-fit-search = Ajuste da imagem
 sleep-background = Fundo
@@ -1202,7 +1272,8 @@ sleep-pictures-note-skipped =
     }, { $skipped } ignoradas. { $folder }
 sleep-kw-show = protetor de ecrã, fundo, capa, imagens
 sleep-kw-cover-fill = protetor de ecrã, cortar, zoom, escala, barras, ajustar
-sleep-kw-order = protetor de ecrã, aleatório, baralhar
+sleep-kw-cover-background = protetor de ecrã, branco, preto, barras
+sleep-kw-order = protetor de ecrã, aleatório, baralhar, única, fixa
 sleep-kw-fit = protetor de ecrã, cortar, escala, ajustar
 sleep-kw-background = protetor de ecrã, transparente, sobreposição, branco, preto
 
@@ -1271,11 +1342,14 @@ wifi-auto-note-available = Liga o Wi-Fi quando necessário e desliga-o 3 minutos
 wifi-auto-note-later = Começa da próxima vez que abrir o Verso.
 wifi-auto-label = Wi-Fi automático
 wifi-transfer = Transferir Wi-Fi
+wifi-transfer-code-label = Pedir código
+wifi-transfer-code-note = Quando desligado, qualquer pessoa na mesma rede Wi-Fi pode abrir Transferir Wi-Fi. Desligue apenas numa rede de confiança.
 wifi-section-developers = Para programadores
 wifi-ssh-label = Servidor SSH
 wifi-kw-wifi = sem fios, rede, internet
 wifi-kw-auto = sem fios, rede, automático
 wifi-kw-transfer = carregar, enviar, computador, navegador
+wifi-kw-code = código, pin, palavra-passe, emparelhar, início de sessão
 wifi-kw-ssh = terminal, remoto, programadores
 ssh-note-starting = A iniciar…
 ssh-note-stopping = A parar…
@@ -1320,12 +1394,13 @@ sync-check-server = Verificar o servidor
 sync-send-position = Enviar a minha posição
 # The row on Progress sync that opens Sync options; a short form of its title.
 sync-options-row = Opções de sincronização
-sync-kw-sync = sincronizar, posição, bookorbit, koreader, servidor
+sync-kw-sync = sincronizar, posição, bookorbit, koreader, crosspoint, servidor
 sync-kw-check = sincronizar, automático, manual, receber
 sync-kw-send = sincronizar, automático, manual, enviar
 sync-kw-actions = verificar, enviar
 sync-http-warning = Este servidor não é encriptado: o início de sessão e as posições podem ser lidos na rede.
 sync-koreader-note = Servidor público do KOReader. Crie a conta primeiro no KOReader.
+sync-crosspoint-library-note = Crie primeiro uma conta na aplicação CrossPoint Sync ou no respetivo site. A aplicação oculta livros sem título ou nome de ficheiro por predefinição.
 sync-server-login-missing = { $server } · início de sessão por definir
 sync-username = Utilizador
 sync-password = Palavra-passe
@@ -1343,10 +1418,13 @@ sync-test-unreachable = Não foi possível contactar o servidor.
 sync-test-error = { $error }.
 sync-test-idle = Verifica o endereço e o início de sessão sem sincronizar.
 sync-connected-toast = Ligado
-sync-server-kw-preset = bookorbit, koreader, kosync
+sync-server-kw-preset = bookorbit, koreader, crosspoint, kosync
 sync-server-kw-address = servidor, url, endereço
 sync-server-kw-login = início de sessão, conta, utilizador
 sync-server-kw-test = verificar, início de sessão, testar
+sync-send-details = Enviar detalhes do livro
+sync-send-details-note = Envia o título, autor, idioma e nome de ficheiro de cada livro com a posição, para que o servidor o identifique.
+sync-server-kw-details = sincronizar, metadados, título, autor, nome de ficheiro
 sync-opt-minutes =
     { $count ->
         [one] { $count } min
@@ -1380,6 +1458,12 @@ sync-opt-kw-check-open = sincronizar, verificar, abrir, livro
 sync-opt-kw-check-wake = sincronizar, verificar, acordar, suspender
 sync-opt-kw-send-every = sincronizar, enviar, intervalo, leitura, minutos
 sync-opt-kw-wifi = sincronizar, sem fios, bateria
+sync-opt-match = Corresponder livros por
+sync-opt-match-contents = Conteúdo
+sync-opt-match-filename = Nome de ficheiro
+sync-opt-match-note = Use o mesmo método que nos outros dispositivos.
+sync-opt-by-filename = por nome de ficheiro
+sync-opt-kw-match = sincronizar, corresponder, documento, binário, ficheiro, calibre
 
 ## Dictionaries & Lookup (#19)
 
@@ -1390,6 +1474,11 @@ dicts-warn-folder-limit = { $folder } tem demasiados ficheiros; alguns dicionár
 dicts-warn-sets-not-added = Não foi possível adicionar novos dicionários aos conjuntos. { $error }
 dicts-warn-prefs-unreadable = Não foi possível ler as preferências dos dicionários, pelo que todos estão ativos na ordem encontrada. Alterar um dicionário substitui as preferências guardadas. { $error }
 dicts-err-forget-present = Só é possível esquecer um dicionário em falta. Reanalise primeiro.
+dicts-err-delete-failed = Não foi possível eliminar o dicionário. { $error }
+dicts-err-delete-missing = Este dicionário já não está instalado.
+dicts-err-delete-not-native = Só um dicionário na pasta do Verso pode ser eliminado aqui.
+dicts-err-delete-read-detail = Não foi possível ler os dicionários instalados.
+dicts-err-delete-stopped = O serviço de dicionários parou. Tente novamente.
 dicts-err-prefs-reread = As preferências dos dicionários voltaram a ser lidas, pelo que nada foi alterado. Faça a alteração novamente.
 dicts-err-prefs-too-big = As preferências dos dicionários excedem o limite de 1 MiB. Remova conjuntos sem uso ou esqueça dicionários em falta primeiro.
 dicts-assigned-to = Atribuído a { $name }
@@ -1398,8 +1487,12 @@ dicts-card-always-bottom = Sempre no fundo
 dicts-card-away-from-word = Abre longe da palavra
 dicts-card-away-sub = Desligado: o cartão pequeno abre longe da palavra
 dicts-delete = Eliminar
+dicts-delete-dictionary = Eliminar…
+dicts-delete-dictionary-message = Eliminar “{ $name }”? Os seus ficheiros são removidos da pasta de dicionários do Verso e é esquecido em todos os conjuntos. Isto não pode ser anulado.
+dicts-delete-dictionary-title = Eliminar dicionário
 dicts-delete-set-message = Eliminar “{ $name }”? A ordem dos dicionários, o estado ativo/inativo e os idiomas são removidos. Os livros que o usavam passam para o conjunto do seu idioma ou para Predefinido.
 dicts-delete-set-title = Eliminar conjunto
+dicts-deleting = A eliminar…
 dicts-detail-from-pack = De Obter dicionários: { $name }.
 dicts-detail-read-error = Erro de leitura:
 dicts-detail-source = Origem:
@@ -1433,6 +1526,9 @@ dicts-no-read-error = Sem erro de leitura.
 dicts-not-installed = Não instalado
 dicts-note-card = O cartão abre no tamanho em que o deixou: o botão expandir junto a × alterna-o. Em horizontal, o fundo significa o lado direito.
 dicts-note-checking = A verificar dicionários…
+dicts-note-dictionary-other = Este dicionário está noutra pasta, pelo que só pode ser desativado aqui.
+dicts-note-dictionary-pack = Este dicionário veio de Obter dicionários. Remova-o lá.
+dicts-remove-in-get-dictionaries = Remover em Obter dicionários
 dicts-note-empty-set = Nenhum dicionário encontrado. Adicione uma pasta ou copie ficheiros StarDict para a pasta de dicionários do Verso.
 dicts-note-set = As consultas seguem a ordem numerada. Toque num círculo para ativar ou desativar.
 dicts-note-sets = As alterações guardam-se de imediato. Toque numa linha para gerir.
@@ -1674,6 +1770,8 @@ transfer-open-prompt = No telemóvel ou computador, abra
 transfer-or-ip = ou { $ip }
 transfer-code-label = Código
 transfer-code-note = Apenas na mesma rede Wi-Fi. O código QR inclui o código.
+transfer-no-code-label = Sem código
+transfer-no-code-note = Qualquer pessoa nesta rede Wi-Fi pode abri-lo. Volte a ativar o código em Definições → Wi-Fi e transferência.
 transfer-received-label = Recebidos
 transfer-received-empty = Os livros e dicionários enviados aparecem aqui.
 transfer-activity-receiving = a receber…
@@ -1695,7 +1793,7 @@ downloads-update-first-note = As transferências vêm da versão mais recente, V
 module-remove-title = Remover { $name }?
 module-remove-message = O Verso reinicia para o Início para o remover. Os seus { $size } de ficheiros são eliminados na próxima atualização ou transferência.
 module-install-message = { $about }Transferência de { $download }, { $unpacked } após instalação. O Verso reinicia para o Início para o instalar.
-module-fonts-relayout-note = Os livros voltam então a ser paginados: os recentes em segundo plano, os restantes da primeira vez que os abrir.
+module-fonts-reopen-note = O Verso precisa de paginar os livros novamente. Podem demorar mais a abrir da primeira vez.
 module-blocked-remove = Inicie o Verso normalmente para remover transferências.
 module-blocked-install = Inicie o Verso normalmente para instalar transferências.
 get-dicts-heading-books = Nos idiomas dos seus livros
@@ -1762,9 +1860,15 @@ stats-books-finished-count =
 stats-calendar-landscape-note = { $duration } · { $days }d
 stats-calendar-tap-hint = Toque num dia para ver sessões
 stats-cell-hours-min = { $hours }h{ $minutes }
+stats-chart-daily = Leitura diária
 stats-chart-days-read = { $days } de leitura
 stats-chart-days-read-goal = { $days } de leitura · meta { $goal }
+stats-chart-monthly = Leitura mensal
+stats-chart-weekly = Leitura semanal
+stats-chart-yearly = Leitura anual
+stats-chart-pages-goal = { $days } de leitura · meta { $goal } págs.
 stats-compact-min = { $minutes }m
+stats-compact-pages = { $pages }p
 stats-daily-goal-heading = Meta diária de leitura
 stats-daily-goal-label = Meta diária
 stats-day-empty = Sem leitura registada neste dia.
@@ -1783,8 +1887,30 @@ stats-filter-finished = Terminado
 stats-finished-date = Terminado: { $date }
 stats-finished-on = Terminado em { $date }
 stats-first-read = Primeira leitura: { $date }
+stats-goal-kind-pages = Páginas
+stats-goal-kind-time = Tempo
 stats-goal-left = Faltam { $duration }
 stats-goal-met = Meta atingida
+stats-goal-pages-label =
+    { $count ->
+        [one] { $formatted } página
+       *[other] { $formatted } páginas
+    }
+stats-goal-pages-left =
+    { $count ->
+        [one] Falta { $formatted } página
+       *[other] Faltam { $formatted } páginas
+    }
+stats-goal-pages-pill =
+    { $count ->
+        [one] Meta: { $goal } pág.
+       *[other] Meta: { $goal } págs.
+    }
+stats-goal-pages-today-progress =
+    { $count ->
+        [one] Hoje: { $done } / { $goal } página
+       *[other] Hoje: { $done } / { $goal } páginas
+    }
 stats-goal-pill = Meta { $goal }
 stats-goal-today-progress = Hoje: { $done } / { $goal }
 stats-group-by-book = Agrupar por livro
@@ -1826,6 +1952,7 @@ stats-sessions-count =
 stats-set-goal = Nova meta
 stats-short-hours = { $hours }h
 stats-short-hours-min = { $hours }h { $minutes }m
+stats-short-kpages = { $thousands }k
 stats-span-all-time = Todo
 stats-span-month = Mês
 stats-span-week = Semana
@@ -2066,6 +2193,7 @@ web-sync-address = Endereço do servidor
 web-sync-enter-password = Introduza primeiro a palavra-passe.
 web-sync-http-hint = Este servidor não está encriptado: as credenciais e posições de leitura podem ser lidas na rede.
 web-sync-koreader-hint = O servidor público do KOReader está selecionado no { $device }, pelo que o endereço não é usado.
+web-sync-crosspoint-hint = O servidor do CrossPoint Sync está selecionado no { $device }, pelo que o endereço não é usado.
 web-sync-login = Início de sessão de sincronização
 web-sync-mode-off = A sincronização de progresso está desativada. Ative-a e escolha o servidor no { $device }: Definições → Leitura → Sincronização de progresso.
 web-sync-mode-on = Ative ou desative a sincronização e escolha o servidor no { $device }: Definições → Leitura → Sincronização de progresso.
@@ -2116,7 +2244,8 @@ text-sheet-word-spacing-cap = ESPAÇO PALAVRAS
 text-sheet-word-spacing = Espaço entre palavras
 text-sheet-alignment-cap = ALINHAMENTO
 text-sheet-paragraphs-cap = PARÁGRAFOS
-text-sheet-paragraphs = Parágrafos
+text-sheet-paragraph-spacing = Espaçamento
+text-sheet-paragraph-spacing-cap = ESPAÇO PARÁGRAFOS
 text-sheet-hyphenation = Hifenização
 text-sheet-book-styles = Estilos do livro
 text-sheet-book-margins = Margens do livro
@@ -2162,6 +2291,7 @@ reader-book-fallback = Livro
 reader-save-place-error = Não foi possível guardar a página
 reader-save-text-error = Não foi possível guardar o texto
 reader-open-picture-error = Não foi possível abrir esta imagem
+reader-no-panels-found = Nenhum painel encontrado nesta página
 reader-select-text-error = Não foi possível selecionar texto
 reader-highlight-style-error = Não foi possível guardar o estilo de realce
 reader-save-dict-set-error = Não foi possível guardar os dicionários deste livro
@@ -2243,6 +2373,7 @@ notes-remove = Remover
 notes-add-note = Adicionar nota
 notes-edit-note = Editar nota
 notes-delete-note = Eliminar nota
+notes-adjust = Ajustar
 notes-retry-saving = Tentar guardar
 notes-koreader-path-placeholder = Caminho dos metadados KOReader
 notes-write-placeholder = Escrever uma nota
@@ -2287,6 +2418,7 @@ notes-import-one-way = Só de leitura. Os ficheiros do KOReader não mudam.
 extend-previous = Anterior
 extend-next = Seguinte
 extend-done = Concluído
+extend-save = Guardar
 extend-cancel = Cancelar
 
 ## Home, Books, Library & Book Details (#31)
@@ -2330,8 +2462,23 @@ home-open-library-prompt = Abra um livro na Biblioteca para começar a ler
 home-recent-heading = Livros recentes
 home-send-books = Enviar livros por Wi-Fi
 home-start-reading = Começar a ler
+home-stats-goal-met = Meta atingida · { $amount }
+home-stats-goal-met-short = Meta atingida hoje
+home-stats-goal-min = { $done } / { $goal } hoje
+home-stats-goal-min-short = { $done }/{ $goal }
+home-stats-goal-pages-short =
+    { $count ->
+        [one] { $done }/{ $goal } pág.
+       *[other] { $done }/{ $goal } págs.
+    }
+home-stats-goal-pages-today =
+    { $count ->
+        [one] { $done } / { $goal } pág. hoje
+       *[other] { $done } / { $goal } págs. hoje
+    }
 home-stats-none-week = Nada esta semana
 home-stats-none-yet = Ainda sem leitura
+home-stats-pages-week = { $amount } esta semana
 home-stats-today = { $duration } hoje
 home-stats-week = { $duration } / sem.
 home-title = Início
@@ -2498,6 +2645,7 @@ library-new-folder-title = Nova pasta
 library-no-books-found-in = Nenhum livro encontrado em { $paths }.
 library-no-books-short = Sem livros
 library-open-book-removed = O livro foi removido
+library-open-state-unreadable = Não foi possível ler a posição guardada deste livro. Tente novamente dentro de instantes.
 library-page-of = Página { $page } de { $pages }
 library-paste-choose-dest = Escolha uma pasta de destino
 library-paste-choose-other = Escolha outra pasta

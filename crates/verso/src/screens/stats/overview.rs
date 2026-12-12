@@ -469,8 +469,8 @@ impl Sizes {
             header_h: t.mm(6.8),
             kpi_pad: t.mm(pick(1.2, 2.1)),
             kpi_inset: t.mm(pick(1.8, 2.4)),
-            // Room for the longest pill, "Goal: 1,000 pages".
-            pill_w: t.mm(pick(25.8, 26.5)),
+            // Room for the longest pill, "Goal: 1,000 pages" (scales with Scribe's larger UI font).
+            pill_w: t.mm(pick(25.8, 26.5 * (t.small.size / t.pt(7.5)).max(1.0))),
             kpi_value: TextStyle::new(t.pt(pick(9.8, 11.0)), Weight::SemiBold, Family::Sans),
             bar_value: t.caption.size(t.pt(pick(5.6, 6.2))).gray(INK2),
             bar_label: t.caption.size(t.pt(pick(5.8, 6.4))).gray(INK2),
