@@ -66,6 +66,9 @@ impl Reader {
                     Err(message) => log::warn!("search highlight: {message}"),
                 }
             }
+            Reply::Selection { request, result } if self.reading_mark.is_pending(request) => {
+                self.reading_mark_selection(request, result, cx);
+            }
             Reply::Selection { request, result } => {
                 let context = self.selection_context();
                 self.selection.receive(request, result, context, &self.worker, cx);
@@ -499,6 +502,7 @@ impl Reader {
             self.target_part = page.part;
         }
         self.shown = Some(page.clone());
+        self.relocate_reading_mark(&page);
         self.pill_shown(cx);
         if self.adjust_pending {
             // The jump's page, nothing else: navigation (a key, a link) that
@@ -660,6 +664,7 @@ impl Reader {
         // a panel or image query still waiting on one.
         self.panel_pending = None;
         self.image_pending = None;
+        self.reading_mark.cancel_pending();
         self.cache.reset(self.cache.generation + 1);
         self.layout = LayoutState::Finalizing { pending_step: None };
         self.send_layout(false);

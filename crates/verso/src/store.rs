@@ -17,7 +17,7 @@ pub mod navigation;
 pub mod position;
 mod settings;
 mod synopsis;
-use crate::document::Position;
+use crate::document::{Position, TextRange};
 use crate::library::LibraryIndex;
 use crate::library::collections::{Navigation, distinct_roots, normalize};
 use crate::lock::MutexExt;
@@ -145,6 +145,10 @@ pub struct ReadingMark {
     pub y_bp: u16,
     /// Start position of the page where the mark was placed (`Page::position`).
     pub page_position: Position,
+    /// Anchored text on the marked line (reflowable books), so screen rotation
+    /// or relayout relocates the dot to the same text line.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub anchor: Option<TextRange>,
 }
 /// `BookState::reading_info` as read: anything but valid details reads as none.
 fn lenient_info<'de, D: serde::Deserializer<'de>>(
@@ -1654,7 +1658,15 @@ mod tests {
         let state = BookState { koreader_seen: Some(seen.clone()), ..Default::default() };
         let restored: BookState = serde_json::from_str(&serde_json::to_string(&state)?)?;
         assert_eq!(restored.koreader_seen, Some(seen));
-        let mark = ReadingMark { side: MarginSide::Left, y_bp: 4250, page_position: Position("/body/p[5]".into()) };
+        let mark = ReadingMark {
+            side: MarginSide::Left,
+            y_bp: 4250,
+            page_position: Position("/body/p[5]".into()),
+            anchor: Some(TextRange {
+                start: Position("/body/p[5]/text().10".into()),
+                end: Position("/body/p[5]/text().15".into()),
+            }),
+        };
         let state = BookState { reading_mark: Some(mark.clone()), ..Default::default() };
         let restored: BookState = serde_json::from_str(&serde_json::to_string(&state)?)?;
         assert_eq!(restored.reading_mark, Some(mark));

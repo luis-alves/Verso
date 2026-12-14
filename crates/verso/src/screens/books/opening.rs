@@ -241,6 +241,7 @@ impl Books {
         self.clear_thumbnails();
         let settings = self.store.settings();
         let font_hinting = settings.font_hinting;
+        let reading_mark_on = settings.reading_mark;
         self.worker.set_dark(settings.dark_mode);
         let (mut layout, typography, page) = self.open_settings(&settings, t);
         let language = crate::library::language::resolve(&book.metadata.language, saved.language.as_ref());
@@ -269,6 +270,19 @@ impl Books {
         self.reader.as_mut().unwrap().saved_pdf_view(saved.pdf.clone());
         self.reader.as_mut().unwrap().hide_notes(saved.hide_notes);
         self.reader.as_mut().unwrap().hidden_sections(saved.hidden_sections.clone());
+        // If the book was closed or rotated while on the marked page, open at
+        // the mark's anchored text so a layout change keeps that line on screen.
+        let open_position = if reading_mark_on && saved.pdf.is_none() {
+            saved
+                .reading_mark
+                .as_ref()
+                .filter(|m| m.page_position == saved.position)
+                .and_then(|m| m.anchor.as_ref())
+                .map(|r| r.start.clone())
+                .unwrap_or_else(|| saved.position.clone())
+        } else {
+            saved.position.clone()
+        };
         self.reader.as_mut().unwrap().reading_mark(saved.reading_mark.clone());
         self.worker.send(Command::Hinting(font_hinting));
         self.worker.send(Command::Open {
@@ -278,7 +292,7 @@ impl Books {
             layout,
             typography,
             page,
-            position: saved.position,
+            position: open_position,
             progress: raw_progress,
             pdf: saved.pdf,
         });
