@@ -140,7 +140,12 @@ fn page_turn_auto_clears_reading_mark_and_persists() {
     assert!(r.store.book("book").reading_mark.is_none());
 
     // Restoring a mark whose page_position doesn't match the shown page draws nothing.
-    r.reading_mark(Some(ReadingMark { side: MarginSide::Left, y_bp: 5000, page_position: Position("page-5".into()) }));
+    r.reading_mark(Some(ReadingMark {
+        side: MarginSide::Left,
+        y_bp: 5000,
+        page_position: Position("page-5".into()),
+        anchor: None,
+    }));
     let center = dot_center(r.reading_mark.mark.as_ref().unwrap(), r.screen, &geometry, &theme);
     let (mut canvas, mut text, mut icons) = (Canvas::new(600, 800), TextRenderer::new(), IconRenderer::default());
     let mut hints = vec![];
@@ -214,4 +219,142 @@ fn margin_long_press_snaps_to_nearest_line_center_and_moves_to_adjacent_line() {
     assert!((ci.y - 480).abs() <= 1, "expected unsnapped fallback at 480, got {}", ci.y);
 
     remove_store("reading-mark-snap");
+}
+
+#[test]
+fn anchored_reading_mark_captures_word_with_retry_and_relocates_after_rotation() {
+    use crate::document::{Selection, SelectionQuery, TextRange};
+
+    let (mut r, commands, theme) = ready_reader("reading-mark-rotate");
+    let geometry = r.page_geometry(theme.dpi);
+    let mut page = (*test_page(1, 5)).clone();
+    let mut pixels = vec![255u8; 600 * 800];
+    let (x0, x1) = (geometry.side as usize + 4, (600 - geometry.side) as usize - 4);
+    paint_band(&mut pixels, x0, x1, 200, 214, 0);
+    page.pixels = pixels.into();
+    r.shown = Some(Arc::new(page));
+
+    // Long-press and release on line 1 (y~207): requests a Word anchor on that line.
+    let left_p = Point::new(geometry.side / 2, 207);
+    test_cx(&theme, |cx| {
+        r.on_gesture(Gesture::Down(left_p), cx);
+        r.on_gesture(Gesture::LongPress(left_p), cx);
+        r.on_gesture(Gesture::End(left_p), cx);
+    });
+    let first_req = commands
+        .try_iter()
+        .find_map(|c| match c {
+            Command::Select { request, query: SelectionQuery::Word(p) } => Some((request, p)),
+            _ => None,
+        })
+        .expect("should request a Word anchor on release");
+    assert_eq!(first_req.1.y, 207);
+
+    // First candidate hits punctuation (Ok(None)): retries at a second x on the same line.
+    test_cx(&theme, |cx| {
+        r.receive(Reply::Selection { request: first_req.0, result: Ok(None) }, cx);
+    });
+    let retry_req = commands
+        .try_iter()
+        .find_map(|c| match c {
+            Command::Select { request, query: SelectionQuery::Word(p) } => Some((request, p)),
+            _ => None,
+        })
+        .expect("should retry anchor at another x on the same line");
+    assert_eq!(retry_req.1.y, 207);
+    assert_ne!(retry_req.1.x, first_req.1.x);
+
+    // Reply with the anchored TextRange: stored on the mark and persisted.
+    let anchor =
+        TextRange { start: Position("/body/p[10]/text().0".into()), end: Position("/body/p[10]/text().5".into()) };
+    let word_sel = Selection {
+        range: anchor.clone(),
+        text: "Hello".into(),
+        start_page: 5,
+        start_visible: true,
+        end_visible: true,
+        start_rtl: false,
+        end_rtl: false,
+        rects: vec![Rect::new(100, 200, 50, 15)],
+        context: None,
+        offset: None,
+    };
+    test_cx(&theme, |cx| {
+        r.receive(Reply::Selection { request: retry_req.0, result: Ok(Some(word_sel)) }, cx);
+    });
+    r.flush_position().expect("flush anchored mark");
+    let saved = r.store.book("book").reading_mark.expect("anchored mark persisted");
+    assert_eq!(saved.anchor.as_ref(), Some(&anchor));
+
+    // Simulate screen rotation: new Reader rebuilt in Landscape (800x600) with
+    // restored mark, receiving a reflowed page whose start position changed
+    // and where the anchored line moved to y~367.
+    let (mut rotated, rot_commands) = test_reader("reading-mark-rotate");
+    rotated.screen = Rect::new(0, 0, 800, 600);
+    rotated.pages = 12;
+    rotated.layout = LayoutState::Idle { trying: false };
+    rotated.target = 6;
+    rotated.cache.reset(2);
+    rotated.reading_mark(Some(saved));
+    let rot_geom = rotated.page_geometry(theme.dpi);
+    let mut rot_page = (*test_page(2, 6)).clone();
+    rot_page.position = Position("landscape-page-6".into());
+    let mut rot_pixels = vec![255u8; 800 * 600];
+    let (rx0, rx1) = (rot_geom.side as usize + 4, (800 - rot_geom.side) as usize - 4);
+    for y in 360..=374 {
+        for x in rx0..rx1 {
+            rot_pixels[y * 800 + x] = 0;
+        }
+    }
+    rot_page.pixels = rot_pixels.into();
+    test_cx(&theme, |cx| {
+        rotated.receive(Reply::Page(Arc::new(rot_page)), cx);
+    });
+
+    // Displaying the reflowed page requests SelectionQuery::Geometry(anchor).
+    let geo_req = rot_commands
+        .try_iter()
+        .find_map(|c| match c {
+            Command::Select { request, query: SelectionQuery::Geometry(range) } if range == anchor => Some(request),
+            _ => None,
+        })
+        .expect("should relocate anchored mark via Geometry query");
+
+    let geo_sel = Selection {
+        range: anchor.clone(),
+        text: String::new(),
+        start_page: 6,
+        start_visible: true,
+        end_visible: true,
+        start_rtl: false,
+        end_rtl: false,
+        rects: vec![Rect::new(120, 360, 50, 15)],
+        context: None,
+        offset: None,
+    };
+    test_cx(&theme, |cx| {
+        rotated.receive(Reply::Selection { request: geo_req, result: Ok(Some(geo_sel)) }, cx);
+        assert!(*cx.needs_redraw);
+    });
+
+    // Mark moved to the new page_position and snapped to y~367, and draws there.
+    let relocated = rotated.reading_mark.mark.as_ref().expect("mark survives rotation");
+    assert_eq!(relocated.page_position, Position("landscape-page-6".into()));
+    assert_eq!(relocated.anchor.as_ref(), Some(&anchor));
+    let center = dot_center(relocated, rotated.screen, &rot_geom, &theme);
+    assert!((center.y - 367).abs() <= 1, "dot relocated to line y=367, got {}", center.y);
+
+    let (mut canvas, mut text, mut icons) = (Canvas::new(800, 600), TextRenderer::new(), IconRenderer::default());
+    let mut hints = vec![];
+    rotated.draw(&mut DrawCx::new(
+        &mut canvas,
+        &mut text,
+        &mut icons,
+        &theme,
+        crate::i18n::L10n::english(),
+        &mut hints,
+    ));
+    assert_eq!(canvas.gray_data()[(center.y * 800 + center.x) as usize], INK);
+
+    remove_store("reading-mark-rotate");
 }
