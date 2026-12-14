@@ -1,0 +1,4 @@
+Verso 0.5.101 (personal fork on develop).
+
+## Fixes
+- Keep the temporary margin reading mark dot across screen rotation (portrait ↔ landscape) and text layout changes by anchoring it to the marked text line and relocating it after reflow.
