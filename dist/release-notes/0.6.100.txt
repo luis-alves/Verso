@@ -1,0 +1,15 @@
+Verso 0.6.100 (personal fork on develop), synced with upstream v0.6.2.
+
+## New from upstream (v0.6.0 – v0.6.2)
+- OPDS 1 & 2 catalogues: browse, search, and download books from Settings → Library → Catalogs, the top-bar Catalogs icon, or the Wi-Fi transfer web app.
+- Calibre wireless connection (Settings → Library → Calibre + Top Drawer tile) and USB/MTP book adoption.
+- Two pages in landscape (Settings → Reading → Page layout), CrossPoint highlight sending, offline updates from release zips, and KPM Wi-Fi repository support.
+- Six new upstream languages including European Portuguese (pt-PT), Brazilian Portuguese, Spanish, French, Bulgarian, and Catalan.
+- Book format tags on covers/rows, per-book and global reading stats reset, long-press shortcuts, Font's own hinting switch, wider contrast range, footnotes in the book's font, CSS object-fit for images, and Wi-Fi transfer highlights/screenshots improvements.
+- Auto brightness now uses the Kindle's own powerd flAuto controller; Top Drawer layout polish, About this Kindle IP address, and title cards for coverless books in folders/series.
+
+## Fork highlights
+- Kept e-ink UI contrast darkening LUT ((a/255)^0.62), darkened INK2/INK3/LINE, and Scribe +1 pt large-screen UI scale (with scaled Reading stats goal pill).
+- Kept reading-mark text-anchor relocation across screen rotation and relayout (updated for two-page landscape).
+- Automatic one-time migration from legacy fork settings.json OPDS catalogues into upstream's catalogs.json, plus ui_language / bare "pt" → "pt-PT" compatibility.
+- Native macOS desktop simulator support and fork OTA updates via GitHub Releases.
