@@ -194,7 +194,7 @@ impl Store {
         let path = self.catalogs_path();
         let catalogs = match load(&path)? {
             Recorded::Found(catalogs) => catalogs,
-            Recorded::Missing => Vec::new(),
+            Recorded::Missing => migrate_legacy_fork_opds(&self.root, &path),
             Recorded::Damaged => {
                 set_aside(&path, &"invalid catalogues file")?;
                 Vec::new()
@@ -248,6 +248,65 @@ fn load(path: &Path) -> Result<Recorded> {
         Ok(record) if validate(&record.catalogs).is_ok() => Recorded::Found(record.catalogs),
         _ => Recorded::Damaged,
     })
+}
+
+/// One-time migration from the personal fork's pre-0.6 `settings.json`
+/// `opds.catalogs` list into upstream's `catalogs.json`, so existing devices
+/// keep their OPDS server and credentials seamlessly across OTA updates.
+fn migrate_legacy_fork_opds(root: &Path, catalogs_path: &Path) -> Vec<Catalog> {
+    #[derive(Deserialize)]
+    struct LegacySettings {
+        #[serde(default)]
+        opds: Option<LegacyOpds>,
+    }
+    #[derive(Deserialize)]
+    struct LegacyOpds {
+        #[serde(default)]
+        catalogs: Vec<LegacyCatalog>,
+    }
+    #[derive(Deserialize)]
+    #[serde(default)]
+    #[derive(Default)]
+    struct LegacyCatalog {
+        name: String,
+        url: String,
+        username: String,
+        password: String,
+    }
+
+    let Ok(raw) = std::fs::read(root.join("settings.json")) else {
+        return Vec::new();
+    };
+    let Ok(parsed) = serde_json::from_slice::<LegacySettings>(&raw) else {
+        return Vec::new();
+    };
+    let Some(opds) = parsed.opds else {
+        return Vec::new();
+    };
+    let migrated: Vec<Catalog> = opds
+        .catalogs
+        .into_iter()
+        .filter(|c| !c.url.trim().is_empty())
+        .map(|c| Catalog {
+            id: crate::opds::presets::new_catalog_id(),
+            name: c.name.trim().to_owned(),
+            url: c.url.trim().to_owned(),
+            username: c.username.trim().to_owned(),
+            password: c.password,
+            preset: String::new(),
+        })
+        .collect();
+    if migrated.is_empty() || validate(&migrated).is_err() {
+        return Vec::new();
+    }
+    let record = Record { version: VERSION, catalogs: migrated.clone() };
+    if let Ok(bytes) = serde_json::to_vec(&record)
+        && (bytes.len() as u64) <= MAX_BYTES
+        && atomic_bytes(catalogs_path, &bytes).is_ok()
+    {
+        log::info!("migrated {} legacy fork OPDS catalogue(s) into catalogs.json", migrated.len());
+    }
+    migrated
 }
 
 #[cfg(test)]
@@ -557,6 +616,26 @@ mod tests {
             }))
         })?;
         assert_eq!(store.catalogs().len(), 5);
+        Ok(())
+    }
+
+    #[test]
+    fn migrates_legacy_fork_opds_catalogs_from_settings_json() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        std::fs::write(
+            dir.path().join("settings.json"),
+            r#"{"opds":{"catalogs":[{"name":"Kaza Books","url":"https://example.invalid/opds","username":"reader","password":"test-only-password"}]}}"#,
+        )?;
+        let store = Store::at(dir.path().to_path_buf());
+        let catalogs = store.catalogs();
+        assert_eq!(catalogs.len(), 1);
+        assert_eq!(catalogs[0].name, "Kaza Books");
+        assert_eq!(catalogs[0].url, "https://example.invalid/opds");
+        assert_eq!(catalogs[0].username, "reader");
+        assert_eq!(catalogs[0].password, "test-only-password");
+        assert_eq!(catalogs[0].preset, "");
+        assert!(!catalogs[0].id.is_empty());
+        assert!(path(dir.path()).exists(), "migrated catalogues persisted to catalogs.json");
         Ok(())
     }
 }

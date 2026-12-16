@@ -259,7 +259,7 @@ pub struct Settings {
     pub ui_font: Option<UiFont>,
     /// Interface language code (`"en"`, `"ru"`, ...), matching a `.ftl` file in `locales/`.
     /// Settings → Display → Interface → Language.
-    #[serde(default = "default_language")]
+    #[serde(default = "default_language", alias = "ui_language")]
     pub language: String,
 }
 

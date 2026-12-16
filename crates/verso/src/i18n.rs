@@ -112,6 +112,11 @@ pub fn locale(code: &str) -> L10n {
         return exact;
     }
     let base = trimmed.split(['-', '_']).next().unwrap_or(trimmed);
+    if base.eq_ignore_ascii_case("pt")
+        && let Some(&pt) = all.iter().find(|l| l.code().eq_ignore_ascii_case("pt-PT"))
+    {
+        return pt;
+    }
     all.iter().find(|l| l.code().eq_ignore_ascii_case(base)).copied().unwrap_or_else(L10n::english)
 }
 
