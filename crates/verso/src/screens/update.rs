@@ -143,8 +143,8 @@ impl OfferSheet {
         self.later.place(Rect::new(c.x, bottom, w, t.button_h), t);
         self.skip.place(Rect::new(c.right() - w, bottom, w, t.button_h), t);
         self.update.place(Rect::new(c.x, bottom - t.mm(3.0) - t.button_h, c.w, t.button_h), t);
-        // Room for two lines: the meta line splits on 800x600.
-        self.meta = Rect { h: t.mm(7.0), ..c };
+        // Room for two lines: the meta line splits on 800x600 and Scribe landscape.
+        self.meta = Rect { h: t.mm(8.0), ..c };
         let notes_top = c.y + t.mm(6.0) + t.mm(12.0);
         let notes_bottom =
             if self.foot.is_empty() { self.update.rect().y - t.mm(4.0) } else { self.foot_rect(t).y - t.mm(3.0) };
