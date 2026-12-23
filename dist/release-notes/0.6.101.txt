@@ -1,0 +1,15 @@
+Verso 0.6.101 (personal fork on develop), synced with upstream past v0.6.8 (b788d6cd).
+
+## New from upstream (v0.6.5 – v0.6.8+)
+- Home's Continue reading card now has 5 configurable places (chapter title, time left, series, short synopsis, etc.) in Settings → Library → Home → Continue reading, and Recent books now show progress bars.
+- Book line spacing switch on the Text sheet's Format tab, and Extend text to the footer in Page layout (fits an extra line and fills orphan/widow gaps).
+- Dictionary lookup card (with Aa size control) and footnotes now follow the book's text size.
+- Replaced Atkinson Hyperlegible with Atkinson Hyperlegible Next, updated Libron to 0.33, and added Literata glyph fallback for characters missing from the active reading font.
+- Spanish keyboard layout, battery icon beside the percentage in Settings, and physical page buttons for What's new pages.
+- Progress sync fixes for Readest and timestamp-less / 409 servers (Komga), FB2 mobile file picker fix in Wi-Fi transfer, clearer unreachable catalogue server errors, and Kobo store books support.
+- Added Turkish (tr) localization and updated Spanish, Catalan, and Bulgarian locales.
+
+## Fork highlights
+- Updated European Portuguese (pt-PT) translations to cover all new v0.6.5–v0.6.8 strings (0 missing).
+- Fixed OfferSheet meta line wrapping on Kindle Scribe landscape.
+- Kept e-ink UI contrast LUT, Scribe +1 pt large-screen UI scale, reading-mark text-anchor relocation across rotation/relayout, Amazon Ember UI font, and fork OTA updates.
