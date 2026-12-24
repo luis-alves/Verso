@@ -3,6 +3,7 @@
 //! Toasts are app-wide.
 
 pub mod books;
+pub mod brief;
 pub mod calibre;
 pub mod catalog;
 pub mod contents;
@@ -92,6 +93,9 @@ pub enum Action {
     /// a download recorded in an earlier session), because Books under
     /// the catalogue hasn't taken the worker's new snapshot yet.
     OpenBook(Box<crate::library::Book>),
+    /// Open a cached Morning Brief Markdown article in a `Reader` pushed
+    /// directly above `BriefScreen`, so exiting returns to the briefing list.
+    OpenBriefArticle(Box<crate::library::Book>),
     /// The interface font was saved: draw the interface in it (`None`:
     /// Inter). The app saves like on exit and rebuilds its screens as they
     /// were, keeping the open book's reader.
@@ -233,6 +237,12 @@ pub trait Screen {
     /// screen opens no books; the app then shows the book as gone.
     fn open_book(&mut self, _book: &crate::library::Book, _cx: &mut EventCx) -> bool {
         false
+    }
+
+    /// Opens a Morning Brief Markdown article in a standalone `Reader` screen
+    /// pushed above `BriefScreen`, closing any open library book first.
+    fn open_brief_article(&mut self, _book: &crate::library::Book, _cx: &mut EventCx) -> Option<Box<dyn Screen>> {
+        None
     }
 
     /// Runs an action from the Top Drawer's in-book header.

@@ -175,6 +175,8 @@ pub struct Settings {
     /// Calibre's wireless device connection: its address, password and
     /// where books go (`calibre::Config`). Problem reports redact it.
     pub calibre: crate::calibre::Config,
+    /// Morning Brief LAN server settings (`brief::Config`).
+    pub brief: crate::brief::Config,
     /// First-time setup was finished or skipped; until then it shows over
     /// Home on every launch (`screens/setup.rs`).
     pub setup_done: bool,
@@ -345,6 +347,7 @@ impl Default for Settings {
             deepl_api_key: None,
             progress_sync: Default::default(),
             calibre: Default::default(),
+            brief: Default::default(),
             setup_done: false,
             dark_mode: false,
             dark_page_flash: None,

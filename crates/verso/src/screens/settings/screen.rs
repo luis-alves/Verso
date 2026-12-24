@@ -766,7 +766,7 @@ pub(super) mod tests {
         let dir = tempfile::tempdir().unwrap();
         let store = Store::at(dir.path().join("data"));
         let (t, tall, wide) = (Theme::for_dpi(300), Rect::new(0, 0, 1272, 1696), Rect::new(0, 0, 1696, 1272));
-        let mut page = SettingsPage::new(&t, tall, store.clone(), AdvancedPage::new(store.clone()));
+        let mut page = SettingsPage::new(&t, tall, store.clone(), AdvancedPage::new(env(&store)));
         let confirm = |page: &SettingsPage<AdvancedPage>| match page.widgets.get("confirm_exit") {
             Some(Widget::Switch(toggle)) => toggle.on,
             _ => panic!("a switch"),
@@ -784,7 +784,7 @@ pub(super) mod tests {
         assert_eq!(state.settings, [SettingsScreen::Page(PageId::Advanced)]);
         let mut turned = rebuild(&state.settings, &t, wide, &env(&store)).pop().unwrap();
         draw(turned.as_mut(), &t, wide);
-        let mut sideways = SettingsPage::new(&t, wide, store.clone(), AdvancedPage::new(store.clone()));
+        let mut sideways = SettingsPage::new(&t, wide, store.clone(), AdvancedPage::new(env(&store)));
         draw(&mut sideways, &t, wide);
         let switch = sideways.control("confirm_exit");
         assert_ne!(switch, page.control("confirm_exit"));

@@ -7,10 +7,10 @@ use crate::document::TextShaping;
 use crate::i18n::L10n;
 use crate::screens::developer::DeveloperScreen;
 use crate::screens::{Action, EventCx};
-use crate::store::{PrelayoutMode, Settings, Store};
+use crate::store::{PrelayoutMode, Settings};
 
 use super::model::{Page, Row, RowEvent, RowId, Section};
-use super::{PageId, join, save};
+use super::{Env, PageId, join, save};
 
 const PRELAYOUT_MODES: [PrelayoutMode; 3] = [PrelayoutMode::Automatic, PrelayoutMode::ChargingOnly, PrelayoutMode::Off];
 
@@ -49,12 +49,12 @@ fn on_kindle() -> bool {
 }
 
 pub(super) struct AdvancedPage {
-    store: Store,
+    env: Env,
 }
 
 impl AdvancedPage {
-    pub(super) fn new(store: Store) -> Self {
-        Self { store }
+    pub(super) fn new(env: Env) -> Self {
+        Self { env }
     }
 }
 
@@ -64,8 +64,9 @@ impl Page for AdvancedPage {
     }
 
     fn sections(&self) -> Vec<Section> {
-        let s = self.store.settings();
-        let l10n = self.store.l10n();
+        let store = &self.env.store;
+        let s = store.settings();
+        let l10n = store.l10n();
         let mut sections = vec![Section::new(vec![
             Row::choice(
                 "shaping",
@@ -110,7 +111,7 @@ impl Page for AdvancedPage {
     }
 
     fn on_row(&mut self, id: RowId, event: RowEvent, cx: &mut EventCx) -> Action {
-        let store = &self.store;
+        let store = &self.env.store;
         match (id, event) {
             ("shaping", RowEvent::Choose(i)) => {
                 save(store, cx, "settings-what-text-shaping", |s| s.text_shaping = TextShaping::ALL[i]);
@@ -144,6 +145,7 @@ mod tests {
     use super::super::screen::tests::{draw, tap};
     use super::*;
     use crate::geom::Rect;
+    use crate::store::Store;
     use crate::ui::theme::Theme;
 
     #[test]
@@ -151,7 +153,8 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let store = Store::at(dir.path().join("data"));
         let (t, screen) = (Theme::for_dpi(300), Rect::new(0, 0, 1272, 1696));
-        let mut page = SettingsPage::new(&t, screen, store.clone(), AdvancedPage::new(store.clone()));
+        let mut page =
+            SettingsPage::new(&t, screen, store.clone(), AdvancedPage::new(super::super::screen::tests::env(&store)));
         draw(&mut page, &t, screen);
         let confirm = page.control("confirm_exit");
         tap(&mut page, &t, screen, confirm);

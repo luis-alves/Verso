@@ -29,6 +29,7 @@ compile_error!("Enable a backend: `desktop` (default), `kindle` or `kobo`.");
 
 mod annotations;
 mod app;
+mod brief;
 mod calibre;
 mod clock;
 mod dictionary;
@@ -270,6 +271,13 @@ fn start_screens(
             if let Some(catalog) = store.catalogs().into_iter().next() {
                 stack.push(Box::new(screens::catalog::Catalog::new(theme, rect, store, worker.waker(), catalog)));
             }
+            return Ok(stack);
+        }
+        "brief" => {
+            let stack: Vec<Box<dyn Screen>> = vec![
+                Box::new(screens::books::Books::with_store(theme, rect, worker.clone(), store.clone())),
+                Box::new(screens::brief::BriefScreen::new(theme, rect, store, worker.waker())),
+            ];
             return Ok(stack);
         }
         "transfer" => Box::new(screens::transfer::TransferScreen::new(theme, rect, store, worker.waker())),

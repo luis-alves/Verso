@@ -586,7 +586,7 @@ mod tests {
         let store = Store::at(dir.path().join("data"));
         store.update_settings(|s| s.developer = true).unwrap();
         let (t, screen) = (Theme::for_dpi(300), Rect::new(0, 0, 1264, 1680));
-        let mut advanced = SettingsPage::new(&t, screen, store.clone(), AdvancedPage::new(store.clone()));
+        let mut advanced = SettingsPage::new(&t, screen, store.clone(), AdvancedPage::new(env(&store)));
         draw(&mut advanced, &t, screen);
         let link = advanced.control("developer");
         let (Action::Push(mut developer), _) = tap(&mut advanced, &t, screen, link) else { panic!("no Developer") };

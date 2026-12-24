@@ -30,7 +30,7 @@ impl Reader {
         }
         if step > 0 && self.at_end() {
             // The user guide is never finished, so it has no end sheet (`crate::guide`).
-            if !crate::guide::is(&self.id) {
+            if !crate::guide::is(&self.id) && !crate::brief::is_article_id(&self.id) {
                 self.open_end(cx);
             }
         } else if let Some((page, part)) = self.neighbour(step > 0) {
@@ -70,7 +70,7 @@ impl Reader {
     /// already is (and isn't being re-read).
     fn mark_finished(&mut self) {
         // The user guide is never finished (`crate::guide`).
-        if self.finished && !self.rereading || crate::guide::is(&self.id) {
+        if self.finished && !self.rereading || crate::guide::is(&self.id) || crate::brief::is_article_id(&self.id) {
             return;
         }
         self.finished = true;

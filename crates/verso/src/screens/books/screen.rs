@@ -668,6 +668,9 @@ impl Screen for Books {
     fn open_book(&mut self, book: &crate::library::Book, cx: &mut EventCx) -> bool {
         self.open_downloaded(book, cx)
     }
+    fn open_brief_article(&mut self, book: &crate::library::Book, cx: &mut EventCx) -> Option<Box<dyn Screen>> {
+        self.build_brief_article_reader(book, cx)
+    }
     fn on_top_drawer_book(&mut self, action: TopDrawerBookAction, cx: &mut EventCx) -> Action {
         if let Some(reader) = &mut self.reader {
             match reader.on_top_drawer_book(action, cx) {

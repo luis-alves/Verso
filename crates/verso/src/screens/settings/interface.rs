@@ -93,6 +93,10 @@ impl Page for InterfacePage {
                 Row::link("language", PageId::Language.title(l10n))
                     .value(PageId::Language.summary(store))
                     .opens(PageId::Language),
+                Row::link("morning_brief", PageId::MorningBrief.title(l10n))
+                    .value(PageId::MorningBrief.summary(store))
+                    .keywords(l10n.keywords("settings-kw-morning-brief"))
+                    .opens(PageId::MorningBrief),
             ]),
         ]
     }
@@ -104,6 +108,7 @@ impl Page for InterfacePage {
             ("top_drawer", RowEvent::Tap) => PageId::TopDrawer,
             ("keyboard", RowEvent::Tap) => PageId::KeyboardLayouts,
             ("language", RowEvent::Tap) => PageId::Language,
+            ("morning_brief", RowEvent::Tap) => PageId::MorningBrief,
             _ => return Action::None,
         };
         Action::Push(page.open(cx.theme, cx.screen, &self.env))

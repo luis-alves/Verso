@@ -214,6 +214,63 @@ impl Books {
             }
         }
     }
+
+    /// Opens a Morning Brief Markdown article in a standalone `Reader` screen
+    /// pushed above `BriefScreen`, closing any open library book first so
+    /// `verso-book` never owns two documents at once.
+    pub(super) fn build_brief_article_reader(&mut self, book: &Book, cx: &mut EventCx) -> Option<Box<dyn Screen>> {
+        if let Some(error) = &self.engine_error {
+            cx.toast(error.clone(), None);
+            return None;
+        }
+        if let Some(reader) = &mut self.reader
+            && let Err(e) = reader.close()
+        {
+            cx.toast(e.to_string(), None);
+            return None;
+        }
+        if self.reader.is_some() {
+            self.returned(cx);
+        }
+        self.library.pause(true);
+        let settings = self.store.settings();
+        let font_hinting = settings.font_hinting;
+        self.worker.set_dark(settings.dark_mode);
+        let (mut layout, typography, page) = self.open_settings(&settings, cx.theme);
+        let language = crate::library::language::resolve(&book.metadata.language, None);
+        layout.shaping = crate::document::effective_shaping(layout.shaping, &language, &book.metadata.title);
+        layout.rtl = crate::document::book_is_rtl(book.metadata.page_progression, &language);
+        self.generation += 1;
+        let reader = Reader::new(
+            self.screen,
+            cx.theme.dpi as u32,
+            self.worker.clone(),
+            self.store.clone(),
+            book.id.clone(),
+            self.generation,
+            settings,
+            self.fonts.clone(),
+            crate::document::Position::default(),
+        );
+        self.worker.send(Command::Hinting(font_hinting));
+        self.worker.send(Command::Open {
+            generation: self.generation,
+            path: book.path.clone(),
+            language,
+            layout,
+            typography,
+            page,
+            position: crate::document::Position::default(),
+            progress: 0,
+            pdf: None,
+        });
+        Some(Box::new(BriefArticleReader {
+            reader,
+            worker: self.worker.clone(),
+            library: self.library.clone(),
+            pending_pop: false,
+        }))
+    }
     /// Opens `book` in a reader, or fails without opening when its saved
     /// state can't be read: a passing read error must not open it at the
     /// start, whose first presented page would then be saved over its place.
@@ -646,4 +703,118 @@ fn open_failed(e: &anyhow::Error, cx: &mut EventCx) {
 pub struct KeptReader {
     pub(super) reader: Reader,
     pub(super) path: PathBuf,
+}
+
+/// Hosts a `Reader` pushed directly above `BriefScreen`, draining
+/// `document::thread::Worker` replies and unpausing library scans on leave.
+struct BriefArticleReader {
+    reader: Reader,
+    worker: Rc<Worker>,
+    library: LibraryWorker,
+    pending_pop: bool,
+}
+
+impl Screen for BriefArticleReader {
+    fn name(&self) -> &'static str {
+        "BriefArticleReader"
+    }
+    fn fills_canvas(&self) -> bool {
+        self.reader.fills_canvas()
+    }
+    fn keeps_canvas(&self) -> bool {
+        self.reader.keeps_canvas()
+    }
+    fn paces_flashes(&self) -> bool {
+        self.reader.paces_flashes()
+    }
+    fn shows_live_battery(&self) -> bool {
+        self.reader.shows_live_battery()
+    }
+    fn allows_top_drawer(&self) -> bool {
+        self.reader.allows_top_drawer()
+    }
+    fn top_drawer_book(&self) -> Option<TopDrawerBook> {
+        self.reader.top_drawer_book()
+    }
+    fn on_top_drawer_book(&mut self, action: TopDrawerBookAction, cx: &mut EventCx) -> Action {
+        self.reader.on_top_drawer_book(action, cx)
+    }
+    fn top_drawer_opened(&mut self) {
+        self.reader.top_drawer_opened();
+    }
+    fn set_covered(&mut self, covered: bool) {
+        self.reader.set_covered(covered);
+    }
+    fn set_dark(&mut self, dark: bool, cx: &mut EventCx) {
+        self.reader.set_dark(dark, cx);
+    }
+    fn waiting_for_dark(&self) -> bool {
+        self.reader.waiting_for_dark()
+    }
+    fn can_auto_turn(&self) -> bool {
+        self.reader.can_auto_turn()
+    }
+    fn draw(&mut self, cx: &mut DrawCx) {
+        self.reader.draw(cx);
+    }
+    fn on_gesture(&mut self, g: Gesture, cx: &mut EventCx) -> Action {
+        self.reader.on_gesture(g, cx)
+    }
+    fn begin_batch(&mut self) {
+        self.reader.begin_batch();
+    }
+    fn finish_batch(&mut self, cx: &mut EventCx) {
+        self.reader.finish_batch(cx);
+    }
+    fn on_key(&mut self, key: crate::platform::KeyAction, cx: &mut EventCx) -> Action {
+        self.reader.on_key(key, cx)
+    }
+    fn on_text_input(&mut self, input: &TextInput, cx: &mut EventCx) -> bool {
+        self.reader.on_text_input(input, cx)
+    }
+    fn deadline(&self) -> Option<std::time::Instant> {
+        if self.pending_pop { Some(std::time::Instant::now()) } else { self.reader.deadline() }
+    }
+    fn on_tick(&mut self, cx: &mut EventCx) -> Action {
+        if self.pending_pop {
+            return Action::Pop;
+        }
+        self.reader.on_tick(cx)
+    }
+    fn busy(&self) -> bool {
+        self.reader.busy()
+    }
+    fn on_background(&mut self, cx: &mut EventCx) {
+        for reply in self.worker.drain() {
+            self.reader.receive(reply, cx);
+            if let Some(message) = self.reader.open_error() {
+                cx.toast(message.to_owned(), None);
+                self.worker.send(Command::Close);
+                self.pending_pop = true;
+                cx.redraw();
+                return;
+            }
+        }
+        self.reader.on_background(cx);
+    }
+    fn after_present(&mut self) {
+        self.reader.after_present();
+    }
+    fn on_leave(&mut self) {
+        let _ = self.reader.close();
+        self.worker.send(Command::Close);
+        self.library.pause(false);
+    }
+    fn on_sleep(&mut self) {
+        self.reader.on_sleep();
+    }
+    fn on_wake(&mut self, now: std::time::Instant) {
+        self.reader.on_wake(now);
+    }
+    fn on_quit(&mut self) -> anyhow::Result<()> {
+        let _ = self.reader.close();
+        self.worker.send(Command::Close);
+        self.library.pause(false);
+        Ok(())
+    }
 }

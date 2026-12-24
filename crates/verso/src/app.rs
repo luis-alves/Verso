@@ -1668,6 +1668,20 @@ impl App {
         }
     }
 
+    /// Opens a cached Morning Brief Markdown article in a standalone `Reader`
+    /// screen pushed directly above `BriefScreen`, so exiting returns to the
+    /// briefing list.
+    fn open_brief_article(&mut self, book: crate::library::Book) {
+        if self.stack.is_empty() {
+            return;
+        }
+        let dark = self.dark_mode();
+        let reader = self.with_event_cx(dark, |cx, stack| stack[0].open_brief_article(&book, cx));
+        if let Some(screen) = reader {
+            self.apply(Action::Push(screen));
+        }
+    }
+
     /// Runs `f` with a fresh `EventCx` for `dark` and the screen stack, so
     /// a closure can reach a stack screen while holding the context (the
     /// fields the context borrows are disjoint from the stack).
@@ -1749,6 +1763,7 @@ impl App {
             Action::OpenSettings(page) => self.open_settings(page),
             Action::OpenUserGuide => self.open_user_guide(),
             Action::OpenBook(book) => self.open_downloaded(*book),
+            Action::OpenBriefArticle(book) => self.open_brief_article(*book),
         }
         self.finish_dark_wait_if_ready();
     }
