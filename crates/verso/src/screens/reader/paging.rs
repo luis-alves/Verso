@@ -20,7 +20,7 @@ impl Reader {
         }
         if step > 0 && self.at_end() {
             // The user guide is never finished, so it has no end sheet (`crate::guide`).
-            if !crate::guide::is(&self.id) {
+            if !crate::guide::is(&self.id) && !crate::brief::is_article_id(&self.id) {
                 self.open_end(cx);
             }
         } else if let Some((page, part)) = self.neighbour(step > 0) {
@@ -47,6 +47,10 @@ impl Reader {
     /// position writer; called from `after_present` after its position.
     pub(super) fn send_page_status(&mut self) {
         let last = self.bars.hidden.last_main_page(self.pages);
+        if crate::brief::is_article_id(&self.id) {
+            let _ = self.status.presented(None, last, &self.id, crate::update::unix_now());
+            return;
+        }
         if let Some(status) = self.status.presented(self.shown.as_deref(), last, &self.id, crate::update::unix_now()) {
             self.persistence.status(status);
         }
