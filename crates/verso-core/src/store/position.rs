@@ -184,11 +184,16 @@ struct StoreBackend {
     /// reading speed, the finished status).
     guide: bool,
 }
+/// Morning Brief article IDs (kept in sync with `brief::ARTICLE_ID_PREFIX` in `verso`).
+fn is_brief_article(id: &str) -> bool {
+    id.starts_with("brief:")
+}
+
 impl StoreBackend {
     fn new(store: Store, id: String) -> Self {
         let stats = Recorder::new(store.root(), id.clone());
         let opened_at = store.book_saves();
-        let guide = crate::guide::is(&id);
+        let guide = crate::guide::is(&id) || is_brief_article(&id);
         Self { store, id, fresh_open: true, home_dirty: false, cached: None, opened_at, removed: false, stats, guide }
     }
     /// The book's state to change and write back while the returned lock is
@@ -218,6 +223,11 @@ impl StoreBackend {
     }
     /// Writes a state from `take_state` and lets go of the lock.
     fn write(&mut self, state: BookState, generation: u64, lock: BookWrite) -> Result<()> {
+        if is_brief_article(&self.id) {
+            drop(lock);
+            self.cached = Some((state, generation));
+            return Ok(());
+        }
         self.store.write_book(&lock, &self.id, &state)?;
         drop(lock);
         self.cached = Some((state, generation));

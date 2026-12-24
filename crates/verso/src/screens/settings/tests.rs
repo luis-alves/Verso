@@ -96,7 +96,7 @@ fn every_page_fits_every_screen() {
             errors.extend(fit(&t, screen, &store, help::HelpPage::new(env.clone())));
             // Its fullest state: the longest readings any supported Kindle gives.
             errors.extend(fit(&t, screen, &store, about::AboutPage::new(env.clone()).with_longest_readings()));
-            errors.extend(fit(&t, screen, &store, advanced::AdvancedPage::new(store.clone())));
+            errors.extend(fit(&t, screen, &store, advanced::AdvancedPage::new(env.clone())));
             // Progress sync, its Server page and Sync options with every row: an
             // http address shows its warning; both checks off shows its note;
             // status notes are checked with both the 401 stop and a long network error.

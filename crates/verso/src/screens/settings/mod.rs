@@ -16,6 +16,7 @@
 //! tile's own page from a long press on it.
 mod about;
 mod advanced;
+mod brief;
 mod calibre;
 mod catalogs;
 mod dark_mode;
@@ -102,6 +103,7 @@ pub enum PageId {
     CatalogFolder,
     Calibre,
     CalibreFolder,
+    MorningBrief,
 }
 
 impl PageId {
@@ -122,7 +124,7 @@ impl PageId {
     /// `PageId` cannot carry (`SettingsScreen::Catalog` /
     /// `CatalogPreset`), so generic walks (search, the turn sweep) never
     /// meet them; the Catalogs list stays searchable instead.
-    pub const ALL: [PageId; 38] = [
+    pub const ALL: [PageId; 39] = [
         Self::Reading,
         Self::Display,
         Self::Library,
@@ -161,6 +163,7 @@ impl PageId {
         Self::CatalogFolder,
         Self::Calibre,
         Self::CalibreFolder,
+        Self::MorningBrief,
     ];
 
     /// Fixed English page name for logs, screen stacks, and diagnostics.
@@ -208,6 +211,7 @@ impl PageId {
             Self::CatalogFolder => "Save books to",
             Self::Calibre => "Calibre",
             Self::CalibreFolder => "Send books to",
+            Self::MorningBrief => "Morning Brief",
         }
     }
 
@@ -255,6 +259,7 @@ impl PageId {
             Self::CatalogFolder => "settings-page-catalog-folder",
             Self::Calibre => "settings-page-calibre",
             Self::CalibreFolder => "settings-page-calibre-folder",
+            Self::MorningBrief => "settings-page-morning-brief",
         };
         l10n.t(key)
     }
@@ -287,7 +292,7 @@ impl PageId {
             | Self::CatalogFolder
             | Self::CalibreFolder => Icon::Folder,
             Self::Calibre => Icon::Library,
-            Self::Catalogs => Icon::Globe,
+            Self::Catalogs | Self::MorningBrief => Icon::Globe,
             Self::Home | Self::HomeCard => Icon::Home,
             Self::Lookup => Icon::TextSize,
             Self::Wifi => Icon::Wifi,
@@ -322,6 +327,7 @@ impl PageId {
             Self::Catalogs | Self::CatalogFolder => Some(Self::Library),
             Self::Calibre => Some(Self::Library),
             Self::CalibreFolder => Some(Self::Calibre),
+            Self::MorningBrief => Some(Self::Interface),
             Self::SyncServer | Self::ProgressSyncOptions => Some(Self::ProgressSync),
             Self::Text | Self::PageLayout | Self::Pages | Self::TapZones | Self::Highlights | Self::ProgressSync => {
                 Some(Self::Reading)
@@ -388,6 +394,7 @@ impl PageId {
             Self::CatalogFolder => "settings-kw-catalog-folder",
             Self::Calibre => "settings-kw-calibre",
             Self::CalibreFolder => "settings-kw-calibre-folder",
+            Self::MorningBrief => "settings-kw-morning-brief",
             Self::Reading | Self::Advanced => return Vec::new(),
         };
         l10n.keywords(key)
@@ -434,6 +441,7 @@ impl PageId {
             Self::CatalogFolder => "catalog-folder",
             Self::Calibre => "calibre",
             Self::CalibreFolder => "calibre-folder",
+            Self::MorningBrief => "morning-brief",
         }
     }
 
@@ -484,6 +492,7 @@ impl PageId {
             Self::CatalogFolder => catalogs::catalog_folder_summary(store),
             Self::Calibre => calibre::summary(&s, l10n),
             Self::CalibreFolder => catalogs::calibre_folder_summary(store),
+            Self::MorningBrief => brief::summary(&s, l10n),
         }
     }
 
@@ -513,7 +522,7 @@ impl PageId {
             Self::Wifi => page!(wifi::WifiPage::new(env.clone()).opened()),
             Self::Updates => page!(updates::UpdatesPage::new(env.clone()).opened()),
             Self::Help => page!(help::HelpPage::new(env.clone())),
-            Self::Advanced => page!(advanced::AdvancedPage::new(store)),
+            Self::Advanced => page!(advanced::AdvancedPage::new(env.clone())),
             Self::DarkMode => page!(dark_mode::DarkModePage::new(store)),
             Self::SleepScreen => page!(sleep::SleepPage::new(env.clone())),
             Self::SleepOptions => page!(sleep::SleepOptionsPage::new(env.clone())),
@@ -544,6 +553,7 @@ impl PageId {
                 Box::new(catalogs::CatalogFolderScreen::new(self, t, screen, store, env.library.clone()))
             }
             Self::Calibre => page!(calibre::CalibrePage::new(screen, env.clone())),
+            Self::MorningBrief => page!(brief::BriefSettingsPage::new(screen, env.clone())),
         }
     }
 
@@ -561,7 +571,7 @@ impl PageId {
             Self::Wifi => wifi::WifiPage::new(env.clone()).indexed().sections(),
             Self::Updates => updates::UpdatesPage::new(env.clone()).sections(),
             Self::Help => help::HelpPage::new(env.clone()).sections(),
-            Self::Advanced => advanced::AdvancedPage::new(store).sections(),
+            Self::Advanced => advanced::AdvancedPage::new(env.clone()).sections(),
             Self::DarkMode => dark_mode::DarkModePage::new(store).sections(),
             Self::SleepScreen => sleep::SleepPage::new(env.clone()).sections(),
             Self::SleepOptions => sleep::SleepOptionsPage::new(env.clone()).sections(),
@@ -582,6 +592,7 @@ impl PageId {
             Self::Refresh => refresh::RefreshPage::new(store).sections(),
             Self::Catalogs => catalogs::CatalogsPage::new(env.clone()).sections(),
             Self::Calibre => calibre::CalibrePage::new(screen, env.clone()).sections(),
+            Self::MorningBrief => brief::BriefSettingsPage::new(screen, env.clone()).sections(),
             Self::LibraryFolders
             | Self::CatalogFolder
             | Self::CalibreFolder

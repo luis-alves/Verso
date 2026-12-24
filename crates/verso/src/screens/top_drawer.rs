@@ -88,6 +88,8 @@ pub enum Tile {
     Transfer,
     /// Connects to calibre as a wireless device.
     Calibre,
+    /// Opens the Morning Brief screen.
+    MorningBrief,
     Settings,
     Sleep,
     Exit,
@@ -168,6 +170,8 @@ pub enum DrawerEvent {
     Transfer,
     /// Open the Calibre screen.
     Calibre,
+    /// Open the Morning Brief screen.
+    MorningBrief,
     /// Open Settings.
     Settings,
     /// Put the Kindle to sleep, as the power button does.
