@@ -1,0 +1,7 @@
+Verso 0.6.102 (personal fork on develop).
+
+## New in this release
+- Native Morning Brief view: calm, paginated daily briefing grouped by section with CRITICAL and HIGH severity highlights, local read/unread tracking, and offline caching of both the briefing index and prefetched Markdown articles.
+- Tap any briefing item to read its cached Markdown article directly in Verso's native reader, returning straight to the briefing list on exit without affecting Home, reading stats, or sleep covers.
+- Configure your LAN server address, test connection, trigger a server rebuild, or clear the local cache in Settings → Display → Interface → Morning Brief, and add the Brief tile to your Top Drawer for quick access.
+- Full English and European Portuguese (pt-PT) localization for Morning Brief.
