@@ -172,6 +172,9 @@
     "password": "secret",
     "folder": "/mnt/us/documents/Calibre"
   },
+  "brief": {
+    "url": "http://brief.local"
+  },
   "setup_done": true,
   "dark_mode": true,
   "dark_page_flash": 12,

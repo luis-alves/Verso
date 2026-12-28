@@ -135,6 +135,9 @@
     }
   },
   "calibre": {},
+  "brief": {
+    "url": ""
+  },
   "setup_done": false,
   "dark_mode": false,
   "dark_page_flash": null,
