@@ -7569,14 +7569,14 @@ dependencies = [
 
 [[package]]
 name = "verso-bindgen"
-version = "0.6.8"
+version = "0.6.102"
 dependencies = [
  "uniffi",
 ]
 
 [[package]]
 name = "verso-core"
-version = "0.6.8"
+version = "0.6.102"
 dependencies = [
  "anyhow",
  "base64",

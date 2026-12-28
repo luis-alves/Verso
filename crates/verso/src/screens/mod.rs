@@ -242,7 +242,7 @@ pub trait Screen {
 
     /// Opens a Morning Brief Markdown article in a standalone `Reader` screen
     /// pushed above `BriefScreen`, closing any open library book first.
-    fn open_brief_article(&mut self, _book: &crate::library::Book, _cx: &mut EventCx) -> Option<Box<dyn Screen>> {
+    fn open_brief_article(&mut self, _book: &verso_core::library::Book, _cx: &mut EventCx) -> Option<Box<dyn Screen>> {
         None
     }
 

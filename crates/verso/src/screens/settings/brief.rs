@@ -4,21 +4,21 @@
 
 use std::sync::{Arc, Mutex};
 
+use crate::app_store::Settings;
 use crate::brief::client::{self, BriefError};
 use crate::brief::model::{BriefStatus, RefreshReply, format_iso_short};
 use crate::brief::worker::ensure_wifi;
 use crate::brief::{PLACEHOLDER_URL, cache, normalize_base_url};
-use crate::geom::Rect;
 use crate::i18n::L10n;
-use crate::lock::MutexExt;
 use crate::platform::TextInput;
 use crate::screens::brief::BriefScreen;
 use crate::screens::{Action, EventCx};
-use crate::store::Settings;
 use crate::ui::gesture::Gesture;
 use crate::ui::theme::Theme;
 use crate::ui::widget::DrawCx;
 use crate::ui::widgets::ButtonKind;
+use verso_core::geom::Rect;
+use verso_core::lock::MutexExt;
 
 use super::input_panel::{InputPanel, PanelEvent};
 use super::model::{Page, Row, RowEvent, RowId, Section};

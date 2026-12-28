@@ -5,8 +5,8 @@ use std::time::Duration;
 use super::model::{BriefIndex, BriefStatus, RefreshReply, resolve_article_url};
 use super::normalize_base_url;
 use crate::i18n::L10n;
-use crate::markdown;
-use crate::net::{Client, FetchError};
+use verso_core::markdown;
+use verso_core::net::{Client, FetchError};
 
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(20);

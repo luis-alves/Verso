@@ -5,8 +5,8 @@
 //! without leaving an orphaned section header at the bottom of a page.
 
 use crate::brief::model::{BriefIndex, BriefItem, Severity};
-use crate::geom::Rect;
 use crate::ui::theme::Theme;
+use verso_core::geom::Rect;
 
 /// One laid-out element on a page.
 #[derive(Clone, Debug)]

@@ -1716,7 +1716,7 @@ impl App {
     /// Opens a cached Morning Brief Markdown article in a standalone `Reader`
     /// screen pushed directly above `BriefScreen`, so exiting returns to the
     /// briefing list.
-    fn open_brief_article(&mut self, book: crate::library::Book) {
+    fn open_brief_article(&mut self, book: verso_core::library::Book) {
         if self.stack.is_empty() {
             return;
         }

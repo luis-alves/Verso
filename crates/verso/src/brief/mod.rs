@@ -3,7 +3,7 @@
 //!
 //! `model` defines the JSON contract and local read-state types, `cache`
 //! handles atomic persistence under `<data>/brief/`, `client` speaks plain HTTP
-//! over `crate::net::Client`, and `worker` runs disk and network work off the
+//! over `verso_core::net::Client`, and `worker` runs disk and network work off the
 //! UI thread with Wi-Fi holding and generation-based reply dropping.
 
 pub mod cache;
@@ -15,7 +15,7 @@ pub mod worker;
 
 use std::path::PathBuf;
 
-use crate::library::{Book, Cover, Metadata, Stamp};
+use verso_core::library::{Book, Cover, Metadata, Stamp};
 
 /// Example placeholder shown in the Settings URL input field.
 pub const PLACEHOLDER_URL: &str = "http://brief.local";
@@ -91,8 +91,11 @@ pub fn book_for_article(item: &model::BriefItem, path: PathBuf) -> Book {
         },
         error: None,
         cover: Cover::Pending,
+        cover_seed: None,
         available: true,
         metadata_pending: false,
         drm_protected: false,
+        audio: None,
+        storyteller: None,
     }
 }

@@ -5,7 +5,7 @@
 //! - `read-state.json`: locally read item IDs
 //! - `articles/<id>.md`: cached Markdown articles
 //!
-//! Every durable write uses `crate::store::atomic_bytes`.
+//! Every durable write uses `verso_core::store::atomic_bytes`.
 
 use std::collections::HashSet;
 use std::fs;
@@ -14,8 +14,8 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result, ensure};
 
 use super::model::{CachedBrief, ReadState, validate_item_id};
-use crate::markdown;
-use crate::store::atomic_bytes;
+use verso_core::markdown;
+use verso_core::store::atomic_bytes;
 
 const BRIEF_DIR: &str = "brief";
 const INDEX_FILE: &str = "index.json";
