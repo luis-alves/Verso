@@ -194,7 +194,7 @@ impl Store {
         let path = self.catalogs_path();
         let catalogs = match load(&path)? {
             Recorded::Found(catalogs) => catalogs,
-            Recorded::Missing => migrate_legacy_fork_opds(&self.root, &path),
+            Recorded::Missing => migrate_legacy_fork_opds(&self.root(), &path),
             Recorded::Damaged => {
                 set_aside(&path, &"invalid catalogues file")?;
                 Vec::new()

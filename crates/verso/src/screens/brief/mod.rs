@@ -9,20 +9,21 @@ use std::time::{Duration, Instant};
 
 use layout::{PageRow, is_alert, paginate};
 
+use crate::app_store::Store;
 use crate::brief::model::{BriefItem, CachedBrief, ReadState, Severity, format_iso_short};
 use crate::brief::worker::{BriefReply, BriefSnapshot, BriefWorker};
 use crate::brief::{book_for_article, cache};
-use crate::geom::{Point, Rect};
 use crate::gfx::{HAlign, Icon, TextStyle, Weight};
 use crate::i18n::L10n;
-use crate::platform::{KeyAction, RefreshMode, Waker};
+use crate::platform::{KeyAction, RefreshMode};
 use crate::screens::settings::PageId;
 use crate::screens::{Action, EventCx, Screen};
-use crate::store::Store;
 use crate::ui::gesture::{Direction, Gesture};
 use crate::ui::theme::{FILL, INK, INK_FILL, INK2, INK3, LINE, PAPER, Theme};
 use crate::ui::widget::{DrawCx, Press, PressEvent};
 use crate::ui::widgets::{BusyDots, Button, ButtonKind, IconButton, Pager, PagerEvent, TopBar};
+use verso_core::device::Waker;
+use verso_core::geom::{Point, Rect};
 
 const BUSY_STEP: Duration = Duration::from_millis(350);
 
@@ -46,7 +47,7 @@ pub struct BriefScreen {
     loading_cache: bool,
     refreshing: bool,
     opening_item_id: Option<String>,
-    pending_open: Option<crate::library::Book>,
+    pending_open: Option<verso_core::library::Book>,
     busy_dots: BusyDots,
     busy_at: Option<Instant>,
     page_turns: u32,

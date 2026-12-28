@@ -10,11 +10,12 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use super::cache;
 use super::client::{self, BriefError};
 use super::model::{BriefItem, CachedBrief, ReadState, validate_item_id};
-use crate::lock::MutexExt;
-use crate::platform::Waker;
-use crate::platform::wifi::{Hold, Keeper, Link, Wait};
+use crate::platform::wifi::{Hold, Keeper};
+use verso_core::device::Waker;
+use verso_core::lock::MutexExt;
+use verso_core::network::{CONNECT_WAIT, Link, Wait};
 
-const WIFI_WAIT: Duration = crate::platform::wifi::CONNECT_WAIT;
+const WIFI_WAIT: Duration = CONNECT_WAIT;
 
 /// Snapshot of local Morning Brief state returned to the UI.
 #[derive(Clone, Debug)]

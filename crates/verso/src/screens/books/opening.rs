@@ -244,9 +244,10 @@ impl Books {
         let font_hinting = settings.font_hinting;
         self.worker.set_dark(settings.dark_mode);
         let (mut layout, typography, page) = self.open_settings(&settings, cx.theme);
-        let language = crate::library::language::resolve(&book.metadata.language, None);
-        layout.shaping = crate::document::effective_shaping(layout.shaping, &language, &book.metadata.title);
-        layout.rtl = crate::document::book_is_rtl(book.metadata.page_progression, &language);
+        let language = verso_core::library::language::resolve(&book.metadata.language, None);
+        layout.shaping =
+            verso_core::document::typography::effective_shaping(layout.shaping, &language, &book.metadata.title);
+        layout.rtl = verso_core::document::book_is_rtl(book.metadata.page_progression, &language);
         self.generation += 1;
         let reader = Reader::new(
             self.screen,
@@ -257,7 +258,7 @@ impl Books {
             self.generation,
             settings,
             self.fonts.clone(),
-            crate::document::Position::default(),
+            verso_core::document::Position::default(),
         );
         self.worker.send(Command::Hinting(font_hinting));
         self.worker.send(Command::Open {
@@ -267,9 +268,12 @@ impl Books {
             layout,
             typography,
             page,
-            position: crate::document::Position::default(),
+            colors: None,
+            position: verso_core::document::Position::default(),
             progress: 0,
             pdf: None,
+            drm_verified: None,
+            readaloud: Default::default(),
         });
         Some(Box::new(BriefArticleReader {
             reader,

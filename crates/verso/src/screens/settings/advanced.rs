@@ -3,7 +3,7 @@
 //! launcher reads it), and in developer mode the Developer screen.
 use std::borrow::Cow;
 
-use crate::app_store::{PrelayoutMode, Settings, Store};
+use crate::app_store::{PrelayoutMode, Settings};
 use crate::i18n::L10n;
 use crate::screens::developer::DeveloperScreen;
 use crate::screens::{Action, EventCx};
@@ -144,6 +144,7 @@ mod tests {
     use super::super::SettingsPage;
     use super::super::screen::tests::{draw, tap};
     use super::*;
+    use crate::app_store::Store;
     use crate::ui::theme::Theme;
     use verso_core::geom::Rect;
 
