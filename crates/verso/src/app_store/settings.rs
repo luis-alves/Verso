@@ -1351,9 +1351,11 @@ mod tests {
         let s: Settings = serde_json::from_str(r#"{"drawer_tiles":"wifi","page_flash":3}"#)?;
         assert_eq!((s.drawer_tiles.as_slice(), s.page_flash), (LEGACY_DRAWER_TILES.as_slice(), 3));
         // Every tile: the four only some devices show don't count toward
-        // the cap, and past it the last before Settings (About) gives way.
+        // the cap, and past it the last two before Settings (About and
+        // MorningBrief) give way.
         let all = serde_json::to_string(&serde_json::json!({ "drawer_tiles": Tile::ALL }))?;
-        let capped: Vec<Tile> = Tile::ALL.into_iter().filter(|&k| k != Tile::About).collect();
+        let capped: Vec<Tile> =
+            Tile::ALL.into_iter().filter(|&k| !matches!(k, Tile::About | Tile::MorningBrief)).collect();
         assert_eq!(read(&all)?, capped);
         Ok(())
     }
