@@ -108,10 +108,26 @@ struct SyncSecrets {
 
 #[derive(Default, Deserialize)]
 #[serde(default)]
+struct LegacyOpdsCatalog {
+    url: String,
+    username: String,
+    password: String,
+}
+
+#[derive(Default, Deserialize)]
+#[serde(default)]
+struct LegacyOpdsSecrets {
+    catalogs: Vec<LegacyOpdsCatalog>,
+}
+
+#[derive(Default, Deserialize)]
+#[serde(default)]
 struct Secrets {
     deepl_api_key: Option<String>,
     progress_sync: SyncSecrets,
     calibre: crate::calibre::Config,
+    brief: crate::brief::Config,
+    opds: Option<LegacyOpdsSecrets>,
     hostname: String,
     library_folder: Option<PathBuf>,
     library_folders: Option<Vec<PathBuf>>,
@@ -147,6 +163,7 @@ fn redactor(data: &Path) -> Result<Redactor> {
     let mut secrets: Vec<&str> =
         vec![&sync.address, &sync.username, &sync.key, &login.key, &login.key_id, &calibre.address, &calibre.password];
     secrets.extend(settings.deepl_api_key.as_deref());
+    secrets.push(&settings.brief.url);
     if login.username != READEST_FALLBACK_USERNAME {
         secrets.push(&login.username);
     }
@@ -155,6 +172,11 @@ fn redactor(data: &Path) -> Result<Redactor> {
     }
     for catalog in &catalogs {
         secrets.extend([catalog.url.as_str(), catalog.username.as_str(), catalog.password.as_str()]);
+    }
+    if let Some(opds) = &settings.opds {
+        for catalog in &opds.catalogs {
+            secrets.extend([catalog.url.as_str(), catalog.username.as_str(), catalog.password.as_str()]);
+        }
     }
     let mut folders: Vec<_> = storage::paths()
         .library_folders

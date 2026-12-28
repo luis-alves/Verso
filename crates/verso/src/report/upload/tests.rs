@@ -21,6 +21,8 @@ fn gathers_disk_secrets_and_folders_but_keeps_default_labels() {
         "progress_sync":{"address":"sync-host","username":"sync-user","key":"sync-key",
             "readest":{"username":"account","key":"session","key_id":"key-id"}},
         "calibre":{"address":"cal-host","password":"cal-pass","folder":"Incoming"},
+        "brief":{"url":"brief-host"},
+        "opds":{"catalogs":[{"url":"legacy-opds-url","username":"legacy-opds-user","password":"legacy-opds-pass"}]},
         "library_folder":"Legacy","library_folders":["Private","Novels"],
         "catalog_folder":"Downloads","sleep_picture":"Family.jpg"
     }"#,
@@ -35,6 +37,7 @@ fn gathers_disk_secrets_and_folders_but_keeps_default_labels() {
     .unwrap();
     let r = redactor(dir.path()).unwrap();
     let secrets = "api-token reader-host sync-host sync-user sync-key account session key-id cal-host cal-pass
+                   brief-host legacy-opds-url legacy-opds-user legacy-opds-pass
                    Incoming Legacy Private Novels Downloads Family.jpg catalog-url cat-user cat-pass other-pass";
     for secret in secrets.split_whitespace() {
         assert_eq!(r.redact(secret), "<redacted>", "{secret}");

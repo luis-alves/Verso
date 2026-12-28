@@ -415,6 +415,18 @@ stored_secrets() {
                 value_at(calibre, "\"address\"[ \t\r\n]*:[ \t\r\n]*\"", 4)
                 value_at(calibre, "\"password\"[ \t\r\n]*:[ \t\r\n]*\"", 4)
             }
+            # Morning Brief server URL (plain HTTP LAN address).
+            brief = object_at(settings, "\"brief\"[ \t\r\n]*:[ \t\r\n]*[{]")
+            if (brief != "") {
+                value_at(brief, "\"url\"[ \t\r\n]*:[ \t\r\n]*\"", 4)
+            }
+            # Legacy fork OPDS catalogue entries kept in settings.json.
+            opds = object_at(settings, "\"opds\"[ \t\r\n]*:[ \t\r\n]*[{]")
+            if (opds != "") {
+                values_in(opds, "url")
+                values_in(opds, "username")
+                values_in(opds, "password")
+            }
         }
     }
     ' "$@" 2>/dev/null
@@ -1035,6 +1047,19 @@ settings_summary() {
                 }
                 printf "  %s: {%s}\n", key, shown
                 printed++
+                continue
+            }
+            if (key == "brief") {
+                set = match(val, "\"url\" ?: ?\"[^\"]")
+                printf "  %s: {url %s}\n", key, (set ? "set" : "unset")
+                printed++
+                continue
+            }
+            if (key == "opds") {
+                if (val != "null" && val != "{}") {
+                    printf "  %s: <redacted>\n", key
+                    printed++
+                }
                 continue
             }
             if (key == "library_folders" || key == "library_folder" || key == "catalog_folder" || key == "hostname") {
