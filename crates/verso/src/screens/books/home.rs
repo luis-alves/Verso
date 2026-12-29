@@ -142,6 +142,7 @@ impl Books {
     /// while a book is open: its writer updates the file when it goes idle,
     /// so it is current only once the reader is dropped.
     pub(super) fn reload_stats_card(&mut self) {
+        self.reload_weekly_pace();
         if self.reader.is_none() && self.home_reading_stats {
             let summary = verso_core::stats::store::read_summary(&self.store.root());
             let goal = self.store.settings().goal();
@@ -149,6 +150,31 @@ impl Books {
             self.home_view.stats_subtitle = subtitle;
             self.home_view.stats_subtitle_short = short;
         }
+    }
+    /// Caches `first_read_day` for Home's Continue reading book when weekly
+    /// reading pace is enabled and the book sits in the configured folder.
+    pub(super) fn reload_weekly_pace(&mut self) {
+        if self.reader.is_some() {
+            return;
+        }
+        let next = if self.weekly_pace {
+            self.home.resume().and_then(|entry| {
+                let folder = self.weekly_pace_folder.as_deref()?;
+                if !crate::weekly_pace::book_in_folder(&entry.book.path, folder) {
+                    return None;
+                }
+                let first_day = self
+                    .store
+                    .book(&entry.book.id)
+                    .stats
+                    .as_ref()
+                    .and_then(|s| verso_core::stats::Day::parse(&s.first_read_day));
+                Some((entry.book.id.clone(), first_day))
+            })
+        } else {
+            None
+        };
+        self.home_pace_first_day = next;
     }
     pub(super) fn home_status(&self) -> (Option<HomeMessage>, String) {
         self.home_status_with(self.l10n)
@@ -197,6 +223,24 @@ impl Books {
         self.shared_names.clear();
         self.tiles.clear();
         self.home_view.continue_id = self.home.resume().map(|e| e.book.id.clone());
+        let pace_stale = match (&self.home_view.continue_id, &self.home_pace_first_day) {
+            (Some(id), Some((cached_id, _))) => id != cached_id,
+            (Some(id), None) => {
+                self.weekly_pace
+                    && self.home.resume().is_some_and(|e| {
+                        e.book.id == *id
+                            && self
+                                .weekly_pace_folder
+                                .as_deref()
+                                .is_some_and(|f| crate::weekly_pace::book_in_folder(&e.book.path, f))
+                    })
+            }
+            (None, Some(_)) => true,
+            (None, None) => false,
+        };
+        if pace_stale {
+            self.reload_weekly_pace();
+        }
         self.home_view.continue_cover = Rect::default();
         self.home_view.continue_stacked = false;
         self.home_view.divider_y = None;
@@ -360,6 +404,25 @@ impl Books {
     /// the worded label (`format::series_label`) alive for the returned data.
     fn continue_card<'a>(&'a self, series: &'a Option<String>) -> Option<CardData<'a>> {
         let entry = self.home.resume()?;
+        let weekly_pace = if self.weekly_pace
+            && self
+                .weekly_pace_folder
+                .as_deref()
+                .is_some_and(|f| crate::weekly_pace::book_in_folder(&entry.book.path, f))
+        {
+            verso_core::stats::Day::today().map(|today| {
+                let first_read_day =
+                    self.home_pace_first_day.as_ref().filter(|(id, _)| id == &entry.book.id).and_then(|(_, day)| *day);
+                crate::weekly_pace::WeeklyPace::compute(
+                    entry.status.progress,
+                    entry.status.reading_info.as_deref(),
+                    first_read_day,
+                    today,
+                )
+            })
+        } else {
+            None
+        };
         Some(CardData {
             title: &entry.book.metadata.title,
             author: &entry.book.metadata.authors,
@@ -367,6 +430,7 @@ impl Books {
             progress: entry.status.progress,
             info: entry.status.reading_info.as_deref(),
             synopsis: self.resume_synopsis(),
+            weekly_pace,
         })
     }
 
@@ -389,9 +453,10 @@ impl Books {
             Some(item) if continue_card::slot_text(item, &data, self.l10n).is_some() => m.slot_h,
             _ => 0,
         };
-        let rows = (0..2)
+        let rows = ((0..2)
             .filter(|r| continue_card::row_texts(&self.home_card, *r, &data, self.l10n).iter().any(Option::is_some))
-            .count() as i32
+            .count()
+            + usize::from(data.weekly_pace.is_some())) as i32
             * m.slot_h;
         (under, rows)
     }
@@ -557,7 +622,8 @@ impl Books {
             }
             None => {}
         }
-        // The rows above the progress bar, the bottom one first.
+        // The rows above the progress bar, the bottom one first, then the
+        // optional weekly pace row above them.
         let band_top = r.bottom() - m.pad_y - m.progress_h;
         let mut rows_bottom = band_top;
         for row in [1, 0] {
@@ -567,20 +633,28 @@ impl Books {
                 rows_bottom -= m.slot_h;
             }
         }
+        if let Some(pace) = data.weekly_pace.as_ref() {
+            let estimated = data.info.is_some_and(|i| i.estimated);
+            let (left, right) = pace.format_row(cx.l10n, estimated);
+            continue_card::draw_row(
+                cx,
+                Rect::new(text_x, rows_bottom - m.slot_h, text_w, m.slot_h),
+                &[Some(crate::reader::bars::ItemText::short(left)), Some(crate::reader::bars::ItemText::short(right))],
+            );
+        }
         // The progress bar as wide as the rows above it, or as the cover
         // without any, the percentage at its end.
         let progress = data.progress.min(10_000);
         let pct_text = format!("{}%", progress / 100);
-        let pct_style = t.small.gray(INK2);
-        let pct_w = cx.text.width(&pct_text, pct_style).ceil() as i32 + 2;
+        let style = CardStyle::home(t, narrow);
+        let pct_w = cx.text.width(&pct_text, style.percent).ceil() as i32 + 2;
         let pct_gap = t.mm(2.0);
         let bar_h = t.mm(0.5).max(2);
         let prog_w = if rows_h > 0 { text_w } else { cover.w.max(t.mm(42.0)).min(text_w) };
         let prog_x = cover.center().x - prog_w / 2;
         let bar = Rect::new(prog_x, band_top + m.progress_h / 2 - bar_h / 2, (prog_w - pct_w - pct_gap).max(1), bar_h);
-        cx.fill(bar, LINE);
-        cx.fill(Rect { w: (bar.w as i64 * progress as i64 / 10_000) as i32, ..bar }, INK);
-        cx.line(&pct_text, pct_style, Rect::new(prog_x + prog_w - pct_w, band_top, pct_w, m.progress_h), HAlign::Right);
+        let percent = Rect::new(prog_x + prog_w - pct_w, band_top, pct_w, m.progress_h);
+        continue_card::draw_progress(cx, bar, percent, progress, data.weekly_pace.as_ref(), &style);
     }
     /// Home's message, the notice in its spot and the bottom cards.
     pub(super) fn draw_home_footer(&mut self, cx: &mut DrawCx) {

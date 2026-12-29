@@ -156,13 +156,21 @@ impl Books {
         if settings.home_card != self.home_card
             || settings.home_recent_books != self.home_recent_books
             || settings.home_reading_stats != self.home_reading_stats
+            || settings.weekly_pace != self.weekly_pace
+            || settings.weekly_pace_folder != self.weekly_pace_folder
         {
             let stats_turned_on = settings.home_reading_stats && !self.home_reading_stats;
+            let pace_changed =
+                settings.weekly_pace != self.weekly_pace || settings.weekly_pace_folder != self.weekly_pace_folder;
             self.home_card = settings.home_card;
             self.home_recent_books = settings.home_recent_books;
             self.home_reading_stats = settings.home_reading_stats;
+            self.weekly_pace = settings.weekly_pace;
+            self.weekly_pace_folder = settings.weekly_pace_folder.clone();
             if stats_turned_on {
                 self.reload_stats_card();
+            } else if pace_changed {
+                self.reload_weekly_pace();
             }
             if self.is_home() {
                 self.refresh(cx.theme);

@@ -31,6 +31,8 @@ pub(crate) struct CardData<'a> {
     pub info: Option<&'a ReadingInfo>,
     /// The saved synopsis excerpt, when one was read.
     pub synopsis: Option<&'a str>,
+    /// Weekly Mon–Sat (+ Sunday catch-up / head-start) pace when enabled for this book.
+    pub weekly_pace: Option<crate::weekly_pace::WeeklyPace>,
 }
 
 /// Sizes and styles for the card's text half: Home's real card, or the
@@ -102,6 +104,8 @@ pub(crate) struct CardLayout {
     pub synopsis: Option<Rect>,
     pub synopsis_lines: usize,
     pub rows: [Option<Rect>; 2],
+    /// Optional weekly pace summary row placed directly above the other rows.
+    pub pace_row: Option<Rect>,
     /// The progress line, and the percentage's box.
     pub bar: Rect,
     pub percent: Rect,
@@ -174,6 +178,11 @@ pub(crate) fn layout(
             rows_top -= style.slot_h;
         }
     }
+    let pace_row = (data.weekly_pace.is_some() && rows_top - style.slot_h >= author_bottom_1).then(|| {
+        let r = Rect::new(x, rows_top - style.slot_h, w, style.slot_h);
+        rows_top -= style.slot_h;
+        r
+    });
 
     // The slot under the author: one line, placed before the title's second
     // line, or a synopsis, which only fills whole lines left after it.
@@ -209,6 +218,7 @@ pub(crate) fn layout(
         synopsis: synopsis_rect,
         synopsis_lines,
         rows,
+        pace_row,
         bar,
         percent,
     }
@@ -233,12 +243,17 @@ pub(crate) fn draw(cx: &mut DrawCx, layout: &CardLayout, card: &HomeCard, data: 
         let rect = Rect { h: filled as i32 * style.synopsis_lh, ..rect };
         cx.text.draw_lines(cx.canvas, synopsis, style.synopsis, rect, HAlign::Left, filled);
     }
+    if let (Some(rect), Some(pace)) = (layout.pace_row, data.weekly_pace.as_ref()) {
+        let estimated = data.info.is_some_and(|i| i.estimated);
+        let (left, right) = pace.format_row(l10n, estimated);
+        draw_row(cx, rect, &[Some(ItemText::short(left)), Some(ItemText::short(right))]);
+    }
     for (r, rect) in layout.rows.iter().enumerate() {
         if let Some(rect) = rect {
             draw_row(cx, *rect, &row_texts(card, r, data, l10n));
         }
     }
-    draw_progress(cx, layout.bar, layout.percent, data.progress, style);
+    draw_progress(cx, layout.bar, layout.percent, data.progress, data.weekly_pace.as_ref(), style);
 }
 
 /// One slot's value, left-aligned and cut to fit.
@@ -324,10 +339,33 @@ fn draw_cut(cx: &mut DrawCx, rect: Rect, text: &ItemText, right: bool, style: &B
     cx.text.draw_lines(cx.canvas, &text.tail, style.text, tail_rect, HAlign::Left, 1);
 }
 
-/// The progress line and the percentage beside it.
-pub(crate) fn draw_progress(cx: &mut DrawCx, bar: Rect, percent: Rect, progress: u32, style: &CardStyle) {
+/// The progress line and the percentage beside it. When `pace` is set, the
+/// track is divided into 6 Mon–Sat segments with a vertical tick at today's target.
+pub(crate) fn draw_progress(
+    cx: &mut DrawCx,
+    bar: Rect,
+    percent: Rect,
+    progress: u32,
+    pace: Option<&crate::weekly_pace::WeeklyPace>,
+    style: &CardStyle,
+) {
     cx.fill(bar, LINE);
     cx.fill(Rect { w: (bar.w as i64 * progress.min(10_000) as i64 / 10_000) as i32, ..bar }, INK);
+    if let Some(pace) = pace {
+        let gap_w = cx.theme.mm(0.35).max(2);
+        for i in 1..=5 {
+            let gx = bar.x + (bar.w as i64 * i / 6) as i32 - gap_w / 2;
+            let gx = gx.clamp(bar.x, (bar.right() - gap_w).max(bar.x));
+            cx.fill(Rect::new(gx, bar.y, gap_w, bar.h), PAPER);
+        }
+        let tw = cx.theme.mm(0.45).max(2);
+        let th = cx.theme.mm(2.4).min(percent.h).max(bar.h + 4).min(percent.h.max(bar.h));
+        let tx = bar.x + (bar.w as i64 * pace.tick_bps as i64 / 10_000) as i32;
+        let tick_x = (tx - tw / 2).clamp(bar.x, (bar.right() - tw).max(bar.x));
+        let tick_y = (bar.center().y - th / 2).clamp(percent.y, (percent.bottom() - th).max(percent.y));
+        let tick_color = if pace.tick_subtle { INK3 } else { INK };
+        cx.fill(Rect::new(tick_x, tick_y, tw, th), tick_color);
+    }
     cx.line(&format!("{}%", progress.min(10_000) / 100), style.percent, percent, HAlign::Right);
 }
 
@@ -406,6 +444,12 @@ mod tests {
             synopsis: Some(
                 "A quiet story of a summer spent by the water, and the people who come back to it every year.",
             ),
+            weekly_pace: Some(crate::weekly_pace::WeeklyPace::compute(
+                3_400,
+                Some(info),
+                None,
+                verso_core::stats::Day::parse("2026-12-29").unwrap(),
+            )),
         };
         (card, data)
     }
@@ -451,6 +495,9 @@ mod tests {
                             parts.push(if i == 0 { ("row 1", *r) } else { ("row 2", *r) });
                         }
                     }
+                    if let Some(r) = l.pace_row {
+                        parts.push(("pace row", r));
+                    }
                     parts.push(("bar", l.bar));
                     parts.push(("percent", l.percent));
                     for (name, r) in &parts {
@@ -469,6 +516,14 @@ mod tests {
                     assert!(l.title.bottom() <= l.author.y, "the title clears the author");
                     if let Some(r) = l.under.or(l.synopsis) {
                         assert!(l.author.bottom() <= r.y, "the author clears the slot under it");
+                        assert!(
+                            r.bottom()
+                                <= l.pace_row
+                                    .or_else(|| l.rows.iter().flatten().next().copied())
+                                    .map_or(l.bar.y, |r| r.y)
+                        );
+                    }
+                    if let Some(r) = l.pace_row {
                         assert!(r.bottom() <= l.rows.iter().flatten().next().map_or(l.bar.y, |r| r.y));
                     }
                     for r in l.rows.iter().flatten() {
@@ -538,6 +593,7 @@ mod tests {
             progress: 3_400,
             info: Some(&info),
             synopsis: None,
+            weekly_pace: None,
         };
         let card = HomeCard {
             under_author: Some(HomeItem::ChapterTitle),

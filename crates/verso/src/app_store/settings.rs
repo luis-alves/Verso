@@ -139,6 +139,14 @@ pub struct Settings {
     pub show_store_books: bool,
     /// Show the Reading stats card on Home. Settings → Library → Home.
     pub home_reading_stats: bool,
+    /// Show weekly Mon–Sat (+ Sunday catch-up / head-start) reading pace on
+    /// Home's Continue reading card for books in `weekly_pace_folder`.
+    /// Settings → Library → Home.
+    pub weekly_pace: bool,
+    /// Folder whose books show weekly reading pace on Home when `weekly_pace`
+    /// is enabled. Settings → Library → Home.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub weekly_pace_folder: Option<PathBuf>,
     /// Untested Kindle models whose notice was dismissed
     /// (`DeviceModel::key`), so it shows once per model.
     pub untested_seen: Vec<String>,
@@ -363,6 +371,8 @@ impl Default for Settings {
             text_files_min_kb: TextFiles::DEFAULT_MIN_KB,
             show_store_books: true,
             home_reading_stats: true,
+            weekly_pace: false,
+            weekly_pace_folder: None,
             untested_seen: Vec::new(),
             koreader_progress: true,
             hide_notes: false,
@@ -514,6 +524,9 @@ impl Settings {
             self.sleep_cover_background = SleepBackground::Black;
         }
         self.language = crate::i18n::normalize_code(&self.language).to_owned();
+        if self.weekly_pace_folder.as_ref().is_some_and(|p| p.as_os_str().is_empty()) {
+            self.weekly_pace_folder = None;
+        }
     }
 
     /// Whether a saved font is the old Atkinson Hyperlegible, which the
@@ -1167,6 +1180,8 @@ mod tests {
             "footer",
             "daily_goal_kind",
             "daily_reading_goal_pages",
+            "weekly_pace",
+            "weekly_pace_folder",
             "dark_variant",
             "unknown_zzz",
         ]);
@@ -1229,6 +1244,8 @@ mod tests {
                 "text_files_min_kb",
                 "show_store_books",
                 "home_reading_stats",
+                "weekly_pace",
+                "weekly_pace_folder",
                 "untested_seen",
                 "koreader_progress",
                 "hide_notes",
@@ -1718,6 +1735,22 @@ mod tests {
         );
         assert_eq!(restored.home_card, settings.home_card);
         assert_eq!((restored.home_recent_books, restored.home_reading_stats), (false, false));
+        // Weekly pace starts off with no folder omitted from JSON, round-trips,
+        // and normalizes an empty folder path back to None.
+        assert!(!Settings::default().weekly_pace);
+        assert_eq!(Settings::default().weekly_pace_folder, None);
+        assert!(!serde_json::to_string(&Settings::default())?.contains("weekly_pace_folder"));
+        let paced = Settings {
+            weekly_pace: true,
+            weekly_pace_folder: Some(PathBuf::from("/mnt/us/books/Pulitzer")),
+            ..Settings::default()
+        };
+        let paced_restored: Settings = serde_json::from_str(&serde_json::to_string(&paced)?)?;
+        assert!(paced_restored.weekly_pace);
+        assert_eq!(paced_restored.weekly_pace_folder, Some(PathBuf::from("/mnt/us/books/Pulitzer")));
+        let mut empty_folder = Settings { weekly_pace_folder: Some(PathBuf::new()), ..Settings::default() };
+        empty_folder.normalize();
+        assert_eq!(empty_folder.weekly_pace_folder, None);
         // The daily goal starts off, round-trips and stays within 8 hours.
         assert_eq!(restored.daily_reading_goal_mins, 0);
         let goal = |mins: u32| -> Result<u32> {

@@ -315,6 +315,13 @@ pub struct Books {
     synopsis_read: Option<synopsis::Read>,
     /// Show the Reading stats card on Home (Settings → Library → Home).
     home_reading_stats: bool,
+    /// Show weekly reading pace on Home's Continue reading card.
+    weekly_pace: bool,
+    /// Folder whose books show weekly reading pace.
+    weekly_pace_folder: Option<PathBuf>,
+    /// Cached `first_read_day` for Home's current Continue reading book when
+    /// weekly pace is active for it: `(book_id, first_read_day)`.
+    home_pace_first_day: Option<(String, Option<verso_core::stats::Day>)>,
     /// Tiles or rows in Library and Search, chosen in the sort menu.
     view: LibraryView,
     /// Every book's key in `sort`; cleared with preview picks.
@@ -613,6 +620,9 @@ impl Books {
             home_synopsis,
             synopsis_read: None,
             home_reading_stats: settings.home_reading_stats,
+            weekly_pace: settings.weekly_pace,
+            weekly_pace_folder: settings.weekly_pace_folder.clone(),
+            home_pace_first_day: None,
             view: settings.library_view,
             sort_keys: sort::Keys::default(),
             folders: Vec::new(),

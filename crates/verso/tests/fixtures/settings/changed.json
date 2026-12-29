@@ -126,6 +126,8 @@
   "text_files_min_kb": 200,
   "show_store_books": false,
   "home_reading_stats": false,
+  "weekly_pace": true,
+  "weekly_pace_folder": "/mnt/us/books/Pulitzer",
   "untested_seen": [
     "some-model"
   ],
