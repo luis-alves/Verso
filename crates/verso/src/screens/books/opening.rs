@@ -243,7 +243,7 @@ impl Books {
         let settings = self.store.settings();
         let font_hinting = settings.font_hinting;
         self.worker.set_dark(settings.dark_mode);
-        let (mut layout, typography, page) = self.open_settings(&settings, cx.theme);
+        let (mut layout, typography, page) = self.open_settings(&settings, BookGroup::of(&book.path), cx.theme);
         let language = verso_core::library::language::resolve(&book.metadata.language, None);
         layout.shaping =
             verso_core::document::typography::effective_shaping(layout.shaping, &language, &book.metadata.title);
@@ -270,10 +270,12 @@ impl Books {
             page,
             colors: None,
             position: verso_core::document::Position::default(),
+            preferred_position: None,
             progress: 0,
             pdf: None,
             drm_verified: None,
             readaloud: Default::default(),
+            storyteller: false,
         });
         Some(Box::new(BriefArticleReader {
             reader,
