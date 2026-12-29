@@ -202,6 +202,7 @@ impl PreviewBook {
             progress: self.progress,
             info: self.info.as_ref(),
             synopsis: self.synopsis.as_deref(),
+            weekly_pace: None,
         }
     }
 }
@@ -265,7 +266,7 @@ impl HomeCardPage {
             let pressed = self.pressed == Some(slot) && self.press.is_down();
             continue_card::draw_slot_sketch(cx, sketch.slots[i], item, text.as_ref(), slot.right(), pressed);
         }
-        continue_card::draw_progress(cx, sketch.bar, sketch.percent, data.progress, &style);
+        continue_card::draw_progress(cx, sketch.bar, sketch.percent, data.progress, None, &style);
     }
 }
 

@@ -11,7 +11,7 @@ use crate::gfx::{HAlign, Icon};
 use crate::i18n::L10n;
 use crate::screens::books::ConfirmDelete;
 use crate::screens::folder_choice::{FolderChoice, chosen_folders};
-use crate::screens::folders::FolderPicker;
+use crate::screens::folders::{FolderPicker, FolderTarget, display_folder};
 use crate::screens::format;
 use crate::screens::koreader_import::{ImportSheet, Outcome};
 use crate::screens::stats::{reset_ended, start_reset};
@@ -272,6 +272,35 @@ pub(super) fn home_card_summary(s: &Settings, l10n: L10n) -> String {
 
 /// Settings → Library → Home: what Home shows alongside Continue reading and
 /// the Library card. `Books` picks changes up when Settings closes.
+struct WeeklyPaceFolder {
+    store: Store,
+}
+
+impl FolderTarget for WeeklyPaceFolder {
+    fn check(&self, folder: &std::path::Path, l10n: L10n) -> (bool, String) {
+        if self.store.settings().weekly_pace_folder.as_deref() == Some(folder) {
+            (false, l10n.t("folder-weekly-pace-already").into_owned())
+        } else {
+            (true, l10n.t("folder-weekly-pace-note").into_owned())
+        }
+    }
+
+    fn action(&self, _folder: &std::path::Path, l10n: L10n) -> Cow<'static, str> {
+        l10n.t("folder-weekly-pace-use")
+    }
+
+    fn add(&mut self, folder: &std::path::Path, l10n: L10n) -> Result<String, String> {
+        let name = display_folder(folder, l10n);
+        match self.store.update_settings(|s| s.weekly_pace_folder = Some(folder.to_path_buf())) {
+            Ok(_) => Ok(l10n.fmt("folder-weekly-pace-set", &[("name", name.into())])),
+            Err(e) => {
+                log::error!("saving weekly pace folder: {e:#}");
+                Err(l10n.t("folder-save-library-error").into_owned())
+            }
+        }
+    }
+}
+
 pub(super) struct HomePage {
     env: Env,
     /// "Reset all reading stats?"
@@ -294,6 +323,23 @@ impl Page for HomePage {
     fn sections(&self) -> Vec<Section> {
         let s = self.env.store.settings();
         let l10n = self.env.store.l10n();
+        let mut pace_rows = vec![
+            Row::switch("weekly_pace", l10n.t("home-weekly-pace"), s.weekly_pace)
+                .spare_note(l10n.t("home-weekly-pace-note"))
+                .keywords(l10n.keywords("home-kw-weekly-pace")),
+        ];
+        if s.weekly_pace {
+            let folder_value = s
+                .weekly_pace_folder
+                .as_deref()
+                .map(|p| display_folder(p, l10n))
+                .unwrap_or_else(|| l10n.t("home-weekly-pace-none").into_owned());
+            pace_rows.push(
+                Row::link("weekly_pace_folder", l10n.t("home-weekly-pace-folder"))
+                    .value(folder_value)
+                    .keywords(l10n.keywords("home-kw-weekly-pace")),
+            );
+        }
         vec![
             Section::new(vec![
                 Row::switch("home_recent_books", l10n.t("home-recent-books"), s.home_recent_books)
@@ -312,6 +358,7 @@ impl Page for HomePage {
                         .opens(PageId::HomeCard),
                 ],
             ),
+            Section::new(pace_rows),
             Section::new(vec![
                 Row::button("reset_stats", l10n.t("library-reset-stats"), ButtonKind::Secondary)
                     .note(l10n.t("library-reset-stats-note"))
@@ -332,6 +379,17 @@ impl Page for HomePage {
             }
             ("home_card", RowEvent::Tap) => {
                 return Action::Push(PageId::HomeCard.open(cx.theme, cx.screen, &self.env));
+            }
+            ("weekly_pace", RowEvent::Switch(on)) => {
+                save(store, cx, "settings-what-home", |s| s.weekly_pace = on);
+            }
+            ("weekly_pace_folder", RowEvent::Tap) => {
+                return Action::Push(Box::new(FolderPicker::with_target(
+                    cx.theme,
+                    cx.screen,
+                    Box::new(WeeklyPaceFolder { store: store.clone() }),
+                    cx.l10n,
+                )));
             }
             ("reset_stats", RowEvent::Tap) if self.resetting.is_none() => {
                 self.confirm_reset = Some(ConfirmDelete::with_action(

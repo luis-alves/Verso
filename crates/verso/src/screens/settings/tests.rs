@@ -69,6 +69,19 @@ fn every_page_fits_every_screen() {
             errors.extend(fit(&t, screen, &store, interface::InterfacePage::new(env.clone())));
             errors.extend(fit(&t, screen, &store, library::LibraryPage::new(env.clone())));
             errors.extend(fit(&t, screen, &store, library::HomePage::new(env.clone())));
+            store
+                .update_settings(|s| {
+                    s.weekly_pace = true;
+                    s.weekly_pace_folder = Some(PathBuf::from("/mnt/us/documents/Pulitzer"));
+                })
+                .unwrap();
+            errors.extend(fit(&t, screen, &store, library::HomePage::new(env.clone())));
+            store
+                .update_settings(|s| {
+                    s.weekly_pace = false;
+                    s.weekly_pace_folder = None;
+                })
+                .unwrap();
             errors.extend(fit(&t, screen, &store, home_card::HomeCardPage::new(env.clone())));
             errors.extend(fit(&t, screen, &store, library::CoversPage::new(store.clone())));
             errors.extend(fit(&t, screen, &store, library::ProgressBarsPage::new(store.clone())));

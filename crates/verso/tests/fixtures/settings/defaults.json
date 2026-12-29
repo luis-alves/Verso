@@ -95,6 +95,7 @@
   "text_files_min_kb": 50,
   "show_store_books": true,
   "home_reading_stats": true,
+  "weekly_pace": false,
   "untested_seen": [],
   "koreader_progress": true,
   "hide_notes": false,

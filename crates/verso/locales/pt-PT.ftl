@@ -3105,3 +3105,37 @@ brief-err-building = O resumo ainda está a ser compilado — tente novamente em
 brief-err-expired = Este artigo já expirou no servidor.
 brief-err-unreachable = Não foi possível contactar o servidor Morning Brief.
 brief-err-invalid-data = Não foi possível ler a resposta do Morning Brief.
+
+# Ritmo de leitura semanal (Ecrã inicial)
+home-weekly-pace = Ritmo de leitura semanal
+home-weekly-pace-note = Mostra o progresso seg–sáb e a recuperação de domingo para livros numa pasta.
+home-weekly-pace-folder = Pasta do ritmo
+home-weekly-pace-none = Não selecionada
+home-kw-weekly-pace = semanal ritmo meta pasta pulitzer
+folder-weekly-pace-note = Os livros nesta pasta mostram o ritmo semanal seg–sáb no ecrã inicial.
+folder-weekly-pace-already = Já é usada para o ritmo de leitura semanal.
+folder-weekly-pace-use = Usar esta pasta
+folder-weekly-pace-set = Pasta do ritmo semanal: { $name }
+pace-target-pages = { $day } · Meta { $percent }% (p. { $page })
+pace-target = { $day } · Meta { $percent }%
+pace-left-pages-time = { $count ->
+    [one] falta 1 p. · { $time }
+   *[other] faltam { $count } p. · { $time }
+}
+pace-left-pages = { $count ->
+    [one] falta 1 p.
+   *[other] faltam { $count } p.
+}
+pace-left-pct-time = −{ $percent }% · { $time }
+pace-left-pct = −{ $percent }%
+pace-met = { $day } · Meta cumprida
+pace-met-page = em dia (p. { $page })
+pace-met-short = em dia
+pace-ahead-label = { $day } · Em dia
+pace-ahead-pages = +{ $pages } p. (+{ $percent }%)
+pace-ahead-pct = +{ $percent }%
+pace-catchup = { $day } · Recuperação
+pace-finished = { $day } · Livro concluído
+pace-headstart = { $day } · Avanço p/ 2.ª
+pace-headstart-zero-pages = 0 p. (meta 2.ª: { $page } p.)
+pace-headstart-zero = 0% (meta 2.ª: 17%)

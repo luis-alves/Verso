@@ -47,6 +47,7 @@ mod touch_timeline;
 mod transfer;
 mod ui;
 mod update;
+mod weekly_pace;
 
 use std::time::{Duration, Instant};
 

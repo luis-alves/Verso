@@ -3093,3 +3093,37 @@ brief-err-building = Briefing is still building — try again shortly.
 brief-err-expired = This article has expired from the server.
 brief-err-unreachable = Couldn’t reach the Morning Brief server.
 brief-err-invalid-data = Couldn’t read the Morning Brief response.
+
+# Weekly reading pace (Home)
+home-weekly-pace = Weekly reading pace
+home-weekly-pace-note = Shows Mon–Sat progress and Sunday catch-up for books in a folder.
+home-weekly-pace-folder = Weekly pace folder
+home-weekly-pace-none = Not chosen
+home-kw-weekly-pace = weekly pace goal folder pulitzer
+folder-weekly-pace-note = Books in this folder show a Mon–Sat reading pace on Home.
+folder-weekly-pace-already = Already used for weekly reading pace.
+folder-weekly-pace-use = Use this folder
+folder-weekly-pace-set = Weekly pace folder: { $name }
+pace-target-pages = { $day } · { $percent }% target (p. { $page })
+pace-target = { $day } · { $percent }% target
+pace-left-pages-time = { $count ->
+    [one] 1 p. left · { $time }
+   *[other] { $count } p. left · { $time }
+}
+pace-left-pages = { $count ->
+    [one] 1 p. left
+   *[other] { $count } p. left
+}
+pace-left-pct-time = −{ $percent }% · { $time }
+pace-left-pct = −{ $percent }%
+pace-met = { $day } · Daily goal met
+pace-met-page = on pace (p. { $page })
+pace-met-short = on pace
+pace-ahead-label = { $day } · On pace
+pace-ahead-pages = +{ $pages } p. (+{ $percent }%)
+pace-ahead-pct = +{ $percent }%
+pace-catchup = { $day } · Catch-up
+pace-finished = { $day } · Book finished
+pace-headstart = { $day } · Head start
+pace-headstart-zero-pages = 0 p. (Mon: { $page } p.)
+pace-headstart-zero = 0% (Mon: 17%)
