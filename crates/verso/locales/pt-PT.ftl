@@ -3139,3 +3139,29 @@ pace-finished = { $day } · Livro concluído
 pace-headstart = { $day } · Avanço p/ 2.ª
 pace-headstart-zero-pages = 0 p. (meta 2.ª: { $page } p.)
 pace-headstart-zero = 0% (meta 2.ª: 17%)
+
+# Estatísticas do livro e semanais
+stats-filter-weekly = Semanal
+stats-books-weekly-count = { $count ->
+    [one] 1 livro semanal
+   *[other] { $count } livros semanais
+}
+stats-books-empty-weekly = Ainda não leu livros na pasta do ritmo semanal.
+stats-weekly-summary-finished = { $count ->
+    [one] 1 concluído
+   *[other] { $count } concluídos
+}
+stats-weekly-summary-ontime = { $count } até sáb
+stats-weekly-summary-sunday = { $count } dom
+stats-weekly-summary-streak = { $count ->
+    [one] 1 sem seguida
+   *[other] { $count } sem seguidas
+}
+stats-weekly-on-time = até { $day }
+stats-weekly-sunday = Dom recuperação
+stats-span-finished = { $first } – { $last } ({ $days } d · { $avg }/d)
+stats-span-reading = Início { $first } · { $avg }/d
+stats-est-total-inline = { $duration } total
+stats-sittings-summary = Sessão média { $avg } · Mais longa { $longest }
+book-stats-daily-avg = Média diária: { $duration }
+book-stats-est-total = Total estimado: { $duration }

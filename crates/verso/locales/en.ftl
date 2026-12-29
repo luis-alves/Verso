@@ -3127,3 +3127,29 @@ pace-finished = { $day } · Book finished
 pace-headstart = { $day } · Head start
 pace-headstart-zero-pages = 0 p. (Mon: { $page } p.)
 pace-headstart-zero = 0% (Mon: 17%)
+
+# Book & weekly statistics
+stats-filter-weekly = Weekly
+stats-books-weekly-count = { $count ->
+    [one] 1 weekly book
+   *[other] { $count } weekly books
+}
+stats-books-empty-weekly = No books read in your weekly pace folder yet.
+stats-weekly-summary-finished = { $count ->
+    [one] 1 finished
+   *[other] { $count } finished
+}
+stats-weekly-summary-ontime = { $count } by Sat
+stats-weekly-summary-sunday = { $count } Sun
+stats-weekly-summary-streak = { $count ->
+    [one] 1-wk streak
+   *[other] { $count }-wk streak
+}
+stats-weekly-on-time = by { $day }
+stats-weekly-sunday = Sun catch-up
+stats-span-finished = { $first } – { $last } ({ $days } d · { $avg }/d)
+stats-span-reading = Started { $first } · { $avg }/d
+stats-est-total-inline = { $duration } total
+stats-sittings-summary = Avg sitting { $avg } · Longest { $longest }
+book-stats-daily-avg = Daily average: { $duration }
+book-stats-est-total = Estimated total: { $duration }
