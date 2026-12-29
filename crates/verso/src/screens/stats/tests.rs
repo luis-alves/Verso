@@ -480,12 +480,13 @@ fn books_tag_those_deleted_in_verso_and_say_when_no_time_was_recorded() {
     tap(&mut s, |s| segment(s.tabs.rect(), 3, 2), &t, PORTRAIT);
     let today = s.history.today();
     let all = s.history.books(Filter::All);
-    let sides: Vec<_> = all.iter().map(|b| super::books::right_side(b, Filter::All, today, L10n::default())).collect();
+    let sides: Vec<_> =
+        all.iter().map(|b| super::books::right_side(b, BooksFilter::All, today, L10n::default())).collect();
     let pair = |a: &str, b: &str| (a.to_owned(), b.to_owned());
     assert_eq!(sides, [pair("1h 30m", "Reading"), pair("1h", "Finished"), pair("Finished", "No time logged")]);
     let again = verso_core::stats::aggregate::BookLine { finished: false, ..all[1].clone() };
     assert_eq!(
-        super::books::right_side(&again, Filter::All, today, L10n::default()).1,
+        super::books::right_side(&again, BooksFilter::All, today, L10n::default()).1,
         "Reading again",
         "a re-read left unfinished"
     );
@@ -493,10 +494,10 @@ fn books_tag_those_deleted_in_verso_and_say_when_no_time_was_recorded() {
     assert_eq!(kept, [true, false, true], "a book deleted in Verso has no reading state");
     // Finished: latest finish first, by date.
     tap(&mut s, |s| segment(s.books.filters.rect(), 2, 1), &t, PORTRAIT);
-    assert_eq!(s.books.filter, Filter::Finished);
+    assert_eq!(s.books.filter, BooksFilter::Finished);
     let finished = s.history.books(Filter::Finished);
     let sides: Vec<_> =
-        finished.iter().map(|b| super::books::right_side(b, Filter::Finished, today, L10n::default())).collect();
+        finished.iter().map(|b| super::books::right_side(b, BooksFilter::Finished, today, L10n::default())).collect();
     assert_eq!(sides, [pair("20 Nov", "1h"), pair("14 Oct", "No time logged")]);
     tap(&mut s, |s| Point::new(PORTRAIT.center().x, s.books.l.list.y + s.books.row_h / 2), &t, PORTRAIT);
     assert_eq!(s.books.sheet.as_ref().map(|b| b.id.as_str()), Some("gone"));

@@ -90,6 +90,19 @@ pub(super) fn reading_stats(state: &BookState, l10n: L10n) -> Option<String> {
     if stats.days_read > 0 {
         lines.push(l10n.fmt("book-stats-days-read", &[("days", stats.days_read.into())]));
     }
+    if stats.read_secs > 0 && stats.days_read > 0 {
+        let avg = format::duration((stats.read_secs / u64::from(stats.days_read)) as f32, l10n);
+        lines.push(l10n.fmt("book-stats-daily-avg", &[("duration", avg.into())]));
+    }
+    if !state.done()
+        && stats.read_secs > 0
+        && let Some(info) = state.reading_info.as_deref()
+        && let Some(rem_mins) = info.book_minutes
+    {
+        let total = format::duration((stats.read_secs + rem_mins * 60) as f32, l10n);
+        let dur = if info.estimated { format!("~{total}") } else { total };
+        lines.push(l10n.fmt("book-stats-est-total", &[("duration", dur.into())]));
+    }
     // The day it was read on; files from before that was kept have only
     // the time, shown in the zone the Kindle is in now.
     let first = verso_core::stats::Day::parse(&stats.first_read_day)

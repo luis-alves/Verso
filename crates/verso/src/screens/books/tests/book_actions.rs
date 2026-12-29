@@ -663,7 +663,7 @@ fn book_details_show_reading_stats_once_recorded() {
     assert_eq!(
         text,
         format!(
-            "Reading stats\nTime read: 6 h 12 min\nReading pace: 250 words/min\nPages read: 248\nDays read: 8\nFirst read: {first}"
+            "Reading stats\nTime read: 6 h 12 min\nReading pace: 250 words/min\nPages read: 248\nDays read: 8\nDaily average: 47 min\nFirst read: {first}"
         )
     );
     let book = verso_core::library::selection_tests::book(0);

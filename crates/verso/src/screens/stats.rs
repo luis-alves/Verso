@@ -27,6 +27,7 @@ mod calendar;
 mod overview;
 
 use std::borrow::Cow;
+use std::collections::{HashMap, HashSet};
 use std::sync::mpsc::{self, Receiver, TryRecvError};
 use std::time::Instant;
 
@@ -39,7 +40,7 @@ use crate::ui::gesture::Gesture;
 use crate::ui::theme::{INK2, INK3, LINE, Theme};
 use crate::ui::widget::DrawCx;
 use crate::ui::widgets::{Segmented, TopBar};
-use books::BooksTab;
+use books::{BooksFilter, BooksTab};
 use calendar::Calendar;
 use overview::{GoalPick, Overview};
 use verso_core::device::Waker;
@@ -76,16 +77,33 @@ pub struct Resume {
     pub month: Period,
     pub day: Option<Day>,
     pub day_sheet: bool,
-    pub filter: Filter,
+    pub filter: BooksFilter,
     /// The first book on the Books page shown.
     pub first_book: usize,
     /// The book whose Book Stats sheet is open.
     pub book: Option<String>,
 }
 
-/// What a read brings: the history, and the ids that have a reading state
-/// (a book deleted in Verso has none).
-type Loaded = (History, BookStateIds);
+/// What a read brings: the history, the ids that have a reading state (a book
+/// deleted in Verso has none), optional book IDs inside the configured weekly
+/// pace folder, and estimated remaining minutes for in-progress books.
+struct Loaded {
+    history: History,
+    kept: BookStateIds,
+    weekly_ids: Option<HashSet<String>>,
+    remaining_mins: HashMap<String, (u64, bool)>,
+}
+
+impl Loaded {
+    fn empty(today: Option<Day>) -> Self {
+        Self {
+            history: History::new(Vec::new(), Books::default(), today),
+            kept: BookStateIds::default(),
+            weekly_ids: None,
+            remaining_mins: HashMap::new(),
+        }
+    }
+}
 
 /// The history being read on its own thread.
 struct Loading {
@@ -176,7 +194,7 @@ impl StatsScreen {
     fn open(t: &Theme, screen: Rect, store: Store, waker: Waker, restore: Option<Resume>) -> Self {
         let today = Day::today();
         let l10n = store.l10n();
-        let empty = (History::new(Vec::new(), Books::default(), today), BookStateIds::default());
+        let empty = Loaded::empty(today);
         let mut s = Self::with_history_l10n(t, screen, store, waker, empty, today, l10n);
         s.start_loading(today, true, restore.clone());
         if s.loading.is_none() {
@@ -274,7 +292,7 @@ impl StatsScreen {
         today: Option<Day>,
         l10n: L10n,
     ) -> Self {
-        let (history, kept) = loaded;
+        let Loaded { history, kept, weekly_ids, remaining_mins } = loaded;
         let settings = store.settings();
         let group_by_book = settings.stats_group_by_book;
         let tab_labels = Tab::labels(l10n);
@@ -282,7 +300,7 @@ impl StatsScreen {
         let mut s = Self {
             overview: Overview::new(t, history.period(Span::Week), &settings, l10n),
             calendar: Calendar::new(history.period(Span::Month), group_by_book),
-            books: BooksTab::new(kept, l10n),
+            books: BooksTab::new(kept, weekly_ids, remaining_mins, l10n),
             store,
             l10n,
             waker,
@@ -297,7 +315,7 @@ impl StatsScreen {
             resetting: None,
         };
         s.place(t, screen);
-        s.books.set_filter(Filter::All, &s.history);
+        s.books.set_filter(BooksFilter::All, &s.history);
         s
     }
 
@@ -346,7 +364,8 @@ impl StatsScreen {
 
     /// The files read again, keeping what each tab shows; after midnight,
     /// back to the current periods: "today" moved.
-    fn reloaded(&mut self, (history, kept): Loaded, today: Option<Day>) {
+    fn reloaded(&mut self, loaded: Loaded, today: Option<Day>) {
+        let Loaded { history, kept, weekly_ids, remaining_mins } = loaded;
         self.history = history;
         let settings = self.store.settings();
         self.overview.set_goal(&settings, self.l10n);
@@ -355,9 +374,8 @@ impl StatsScreen {
             self.today = today;
             self.overview.show(self.history.period(self.overview.period.span));
             self.calendar.show(self.history.period(Span::Month), None);
-            self.books.set_filter(self.books.filter, &self.history);
         }
-        self.books.reload(&self.history, kept);
+        self.books.reload(&self.history, kept, weekly_ids, remaining_mins, self.l10n);
     }
 
     fn save_goal(&mut self, pick: GoalPick, cx: &mut EventCx) {
@@ -597,9 +615,36 @@ impl StatsScreen {
     }
 }
 
-/// The history and the ids with a reading state, from disk.
+/// The history, reading state ids, weekly folder book ids, and in-progress
+/// remaining reading minutes, loaded off the UI thread.
 fn read(store: &Store, today: Option<Day>) -> Loaded {
-    (History::load(&store.root(), today), store.saved_book_ids())
+    let history = History::load(&store.root(), today);
+    let kept = store.saved_book_ids();
+    let settings = store.settings();
+    let weekly_ids = if settings.weekly_pace {
+        settings.weekly_pace_folder.as_deref().map(|folder| {
+            store
+                .library()
+                .books
+                .into_iter()
+                .filter(|b| crate::weekly_pace::book_in_folder(&b.path, folder))
+                .map(|b| b.id)
+                .collect()
+        })
+    } else {
+        None
+    };
+    let mut remaining_mins = HashMap::new();
+    for book in history.books(Filter::All) {
+        if !book.finished && book.totals.secs > 0 && kept.contains(&book.id) {
+            if let Some(info) = store.book(&book.id).reading_info.as_deref()
+                && let Some(mins) = info.book_minutes
+            {
+                remaining_mins.insert(book.id.clone(), (mins, info.estimated));
+            }
+        }
+    }
+    Loaded { history, kept, weekly_ids, remaining_mins }
 }
 
 /// A 6" screen in either orientation: tighter spacing and type.
