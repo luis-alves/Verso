@@ -402,6 +402,20 @@ impl Reader {
         }
         self.settings.developer = saved.developer;
         self.settings.page_animation = saved.page_animation;
+        if saved.weekly_pace != self.settings.weekly_pace
+            || saved.weekly_pace_folder != self.settings.weekly_pace_folder
+        {
+            self.settings.weekly_pace = saved.weekly_pace;
+            self.settings.weekly_pace_folder = saved.weekly_pace_folder.clone();
+            self.bars.weekly_pace_active = self.settings.weekly_pace
+                && self
+                    .settings
+                    .weekly_pace_folder
+                    .as_deref()
+                    .zip(self.book_path.as_deref())
+                    .is_some_and(|(folder, path)| crate::weekly_pace::book_in_folder(path, folder));
+            self.bars.live_due = true;
+        }
         if saved.progress_sync != self.settings.progress_sync {
             self.sync_config_changed(&saved.progress_sync);
         }

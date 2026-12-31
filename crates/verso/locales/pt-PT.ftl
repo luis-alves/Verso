@@ -3169,3 +3169,16 @@ stats-est-total-inline = { $duration } total
 stats-sittings-summary = Sessão média { $avg } · Mais longa { $longest }
 book-stats-daily-avg = Média diária: { $duration }
 book-stats-est-total = Total estimado: { $duration }
+
+# Barra do leitor: ritmo semanal
+bar-item-weekly-pace = Ritmo semanal
+pace-bar-left-pages-time = { $day }: −{ $count } p. ({ $time })
+pace-bar-left-pages = { $day }: −{ $count } p.
+pace-bar-left-pct-time = { $day }: −{ $percent }% ({ $time })
+pace-bar-left-pct = { $day }: −{ $percent }%
+pace-bar-met = { $day }: em dia
+pace-bar-ahead-pages = { $day }: +{ $pages } p.
+pace-bar-ahead-pct = { $day }: +{ $percent }%
+pace-bar-done = { $day }: 100%
+pace-bar-zero-pages = { $day }: 0 p.
+pace-bar-zero-pct = { $day }: 0%

@@ -2,7 +2,7 @@
 //! same bars in miniature for the Page layout sketch.
 use crate::gfx::{HAlign, TextStyle};
 use crate::reader::bars::{BarData, ItemText, Need, fit};
-use crate::ui::theme::{INK2, LINE, PAPER, Theme};
+use crate::ui::theme::{INK, INK2, INK3, LINE, PAPER, Theme};
 use crate::ui::widget::DrawCx;
 use verso_core::geom::Rect;
 use verso_core::page_layout::{Bar, LINE_MM, PageGeometry, PageLayout, ProgressLine, TICK_MM};
@@ -138,6 +138,27 @@ pub(super) fn progress(
         let offset = (rect.w as f32 * start).round() as i32;
         let x = if rtl { rect.right() - offset } else { rect.x + offset };
         cx.fill(Rect::new(x - style.tick_w / 2, tick_y, style.tick_w, tick), INK2);
+    }
+    if let Some(pace) = data.weekly_pace() {
+        let offset = (rect.w as f32 * (pace.tick_bps as f32 / 10_000.0)).round() as i32;
+        let tx = if rtl { rect.right() - offset } else { rect.x + offset };
+        let tw = cx.theme.mm(0.5).max(style.tick_w * 2).max(3);
+        let tick_x = (tx - tw / 2).clamp(rect.x, (rect.right() - tw).max(rect.x));
+        let (pace_y, pace_h) = if rect.h >= thickness + 4 {
+            (rect.y, rect.h)
+        } else {
+            let pad = cx.theme.mm(0.5).max(2);
+            (y - pad, thickness + 2 * pad)
+        };
+        // 1 px paper halo on either side along the line keeps the tick readable
+        // when it sits on top of the filled portion.
+        if tick_x > rect.x {
+            cx.fill(Rect::new(tick_x - 1, y, 1, thickness), PAPER);
+        }
+        if tick_x + tw < rect.right() {
+            cx.fill(Rect::new(tick_x + tw, y, 1, thickness), PAPER);
+        }
+        cx.fill(Rect::new(tick_x, pace_y, tw, pace_h), if pace.tick_subtle { INK3 } else { INK });
     }
 }
 
@@ -369,5 +390,39 @@ mod tests {
         let tick_y = (strip.y + style.line + 1) as usize;
         assert_eq!(pixels[tick_y * 600 + (strip.right() - strip.w / 4) as usize], INK2);
         assert_eq!(pixels[tick_y * 600 + (strip.x + strip.w / 4) as usize], PAPER);
+    }
+
+    #[test]
+    fn weekly_pace_widget_and_progress_tick_render_in_ltr_and_rtl() {
+        let t = Theme::for_dpi(150);
+        let ctx = crate::reader::bars::WeeklyPaceContext {
+            first_read_day: None,
+            today: verso_core::stats::Day::parse("2026-12-29").unwrap(), // Tuesday -> 3333 bps
+        };
+        let without = BarData { page: 4, pages: 20, progress: 2000, ..BarData::default() };
+        assert_eq!(without.text(BarItem::WeeklyPace), None);
+        let with = BarData { weekly_pace: Some(ctx), ..without };
+        assert!(with.text(BarItem::WeeklyPace).is_some());
+
+        for rtl in [false, true] {
+            let mut canvas = Canvas::new(600, 800);
+            canvas.fill(PAPER);
+            let strip = Rect::new(40, 740, 520, 12);
+            let style = BarStyle::page(&t);
+            let (mut text, mut icons) = (TextRenderer::new(), IconRenderer::default());
+            progress(
+                &mut DrawCx::english(&mut canvas, &mut text, &mut icons, &t, &mut vec![]),
+                strip,
+                true,
+                true,
+                rtl,
+                &with,
+                &style,
+            );
+            let offset = (strip.w as f32 * (3333.0 / 10_000.0)).round() as i32;
+            let tx = if rtl { strip.right() - offset } else { strip.x + offset };
+            let px = canvas.gray_data()[(strip.bottom() - 1) as usize * 600 + tx as usize];
+            assert_eq!(px, INK, "target tick at 33.3% must be drawn in INK (rtl={rtl})");
+        }
     }
 }

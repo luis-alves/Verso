@@ -233,6 +233,76 @@ impl WeeklyPace {
             }
         }
     }
+    /// Formats a compact one-slot label for the reader's header or footer bar.
+    pub fn format_compact(&self, l10n: L10n, estimated: bool) -> String {
+        let day = l10n.t(WEEKDAYS[(self.weekday.clamp(1, 7) - 1) as usize]);
+        let target_pct = (self.target_bps + 50) / 100;
+        let cur_pct = (self.progress_bps + 50) / 100;
+        let time_str = self.target_remaining_mins.map(|mins| {
+            let dur = crate::screens::stats::short_duration(mins * 60, l10n);
+            if estimated && mins > 0 { format!("~{dur}") } else { dur }
+        });
+        let format_behind = || match (self.pages, time_str.clone()) {
+            (Some(p), Some(time)) => l10n.fmt(
+                "pace-bar-left-pages-time",
+                &[("day", day.as_ref().into()), ("count", ((-p.delta) as u32).into()), ("time", time.into())],
+            ),
+            (Some(p), None) => {
+                l10n.fmt("pace-bar-left-pages", &[("day", day.as_ref().into()), ("count", ((-p.delta) as u32).into())])
+            }
+            (None, Some(time)) => {
+                let pct = target_pct.saturating_sub(cur_pct);
+                l10n.fmt(
+                    "pace-bar-left-pct-time",
+                    &[("day", day.as_ref().into()), ("percent", pct.into()), ("time", time.into())],
+                )
+            }
+            (None, None) => {
+                let pct = target_pct.saturating_sub(cur_pct);
+                l10n.fmt("pace-bar-left-pct", &[("day", day.as_ref().into()), ("percent", pct.into())])
+            }
+        };
+        match self.mode {
+            PaceMode::ReadingDay(_) => {
+                let behind = self.pages.as_ref().map_or(self.progress_bps < self.target_bps, |p| p.delta < 0);
+                let met = self.pages.as_ref().map_or(self.progress_bps == self.target_bps, |p| p.delta == 0);
+                if behind {
+                    format_behind()
+                } else if met {
+                    l10n.fmt("pace-bar-met", &[("day", day.as_ref().into())])
+                } else {
+                    match self.pages {
+                        Some(p) => l10n.fmt(
+                            "pace-bar-ahead-pages",
+                            &[("day", day.as_ref().into()), ("pages", p.delta.max(0).into())],
+                        ),
+                        None => {
+                            let pct = cur_pct.saturating_sub(target_pct);
+                            l10n.fmt("pace-bar-ahead-pct", &[("day", day.as_ref().into()), ("percent", pct.into())])
+                        }
+                    }
+                }
+            }
+            PaceMode::CatchUp => {
+                let behind = self.pages.as_ref().map_or(self.progress_bps < 10_000, |p| p.delta < 0);
+                if behind && self.progress_bps < 10_000 {
+                    format_behind()
+                } else {
+                    l10n.fmt("pace-bar-done", &[("day", day.as_ref().into())])
+                }
+            }
+            PaceMode::HeadStart => match self.pages {
+                Some(p) if p.current > 0 => {
+                    l10n.fmt("pace-bar-ahead-pages", &[("day", day.as_ref().into()), ("pages", p.current.into())])
+                }
+                Some(_) => l10n.fmt("pace-bar-zero-pages", &[("day", day.as_ref().into())]),
+                None if self.progress_bps > 0 => {
+                    l10n.fmt("pace-bar-ahead-pct", &[("day", day.as_ref().into()), ("percent", cur_pct.into())])
+                }
+                None => l10n.fmt("pace-bar-zero-pct", &[("day", day.as_ref().into())]),
+            },
+        }
+    }
 }
 
 #[cfg(test)]
@@ -348,5 +418,26 @@ mod tests {
         assert!(book_in_folder(Path::new("/mnt/us/books/Pulitzer/2024/book.epub"), folder));
         assert!(!book_in_folder(Path::new("/mnt/us/books/Pulitzer2/book.epub"), folder));
         assert!(!book_in_folder(Path::new("/mnt/us/books/other.epub"), folder));
+    }
+
+    #[test]
+    fn compact_bar_formats_all_modes() {
+        let l10n = L10n::default();
+        let tue = day("2026-12-29");
+        let sun = day("2027-01-03");
+        let behind = WeeklyPace::compute(2_100, Some(&info(None, "74 / 350", Some(379))), None, tue);
+        assert_eq!(behind.format_compact(l10n, true), "Tue: −43 p. (~59 min)");
+        let behind_pct = WeeklyPace::compute(2_100, None, None, tue);
+        assert_eq!(behind_pct.format_compact(l10n, false), "Tue: −12%");
+        let met = WeeklyPace::compute(3_333, Some(&info(None, "117 / 350", Some(240))), None, tue);
+        assert_eq!(met.format_compact(l10n, false), "Tue: on pace");
+        let ahead = WeeklyPace::compute(5_800, Some(&info(None, "203 / 350", Some(200))), None, day("2026-12-30"));
+        assert_eq!(ahead.format_compact(l10n, false), "Wed: +28 p.");
+        let catchup = WeeklyPace::compute(8_600, Some(&info(None, "301 / 350", Some(67))), None, sun);
+        assert_eq!(catchup.format_compact(l10n, false), "Sun: −49 p. (1h 7m)");
+        let headstart = WeeklyPace::compute(900, Some(&info(None, "32 / 350", None)), Some(sun), sun);
+        assert_eq!(headstart.format_compact(l10n, false), "Sun: +32 p.");
+        let fresh = WeeklyPace::compute(0, Some(&info(None, "1 / 350", None)), Some(sun), sun);
+        assert_eq!(fresh.format_compact(l10n, false), "Sun: 0 p.");
     }
 }

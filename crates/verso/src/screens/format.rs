@@ -166,6 +166,7 @@ pub fn bar_item_label(item: BarItem, l10n: L10n) -> Cow<'static, str> {
         BarItem::Clock24 => "bar-item-clock-24",
         BarItem::Clock12 => "bar-item-clock-12",
         BarItem::Battery => "bar-item-battery",
+        BarItem::WeeklyPace => "bar-item-weekly-pace",
     };
     l10n.t(key)
 }

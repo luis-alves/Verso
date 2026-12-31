@@ -14,6 +14,13 @@ use verso_core::document::{GeneratedPages, PageMap, TocEntry};
 use verso_core::page_layout::BarItem;
 use verso_core::reader::chrome;
 
+/// Context needed to compute weekly reading pace for the open book.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct WeeklyPaceContext {
+    pub first_read_day: Option<verso_core::stats::Day>,
+    pub today: verso_core::stats::Day,
+}
+
 /// What the bar items are computed from: the displayed page, the book, and
 /// the clock and battery as of the last reader redraw.
 #[derive(Default)]
@@ -54,6 +61,9 @@ pub struct BarData<'a> {
     /// hidden until the full layout lands. A generated *Book page* is
     /// layout-independent and still shows.
     pub pages_stale: bool,
+    /// Weekly reading pace context when the open book belongs to the
+    /// configured pace folder.
+    pub weekly_pace: Option<WeeklyPaceContext>,
     /// The interface language the values are worded in.
     pub l10n: L10n,
 }
@@ -183,6 +193,20 @@ impl BarData<'_> {
         if self.page >= self.last_main() { 1.0 } else { self.progress.min(10_000) as f32 / 10_000.0 }
     }
 
+    /// Weekly reading pace for the current page, when active for this book.
+    pub fn weekly_pace(&self) -> Option<crate::weekly_pace::WeeklyPace> {
+        let ctx = self.weekly_pace?;
+        let progress_bps = (self.fraction() * 10_000.0).round() as u32;
+        let info = ReadingInfo {
+            book_page: self.text(BarItem::BookPage).map(|t| t.tail),
+            page_total: if self.pages_stale { String::new() } else { self.hidden().label(self.page, self.pages) },
+            book_minutes: self.minutes_left(false),
+            estimated: self.speed_estimated,
+            ..ReadingInfo::default()
+        };
+        Some(crate::weekly_pace::WeeklyPace::compute(progress_bps, Some(&info), ctx.first_read_day, ctx.today))
+    }
+
     /// The text for `item`, or None for items that show nothing yet.
     pub fn text(&self, item: BarItem) -> Option<ItemText> {
         if self.pages_stale {
@@ -243,6 +267,10 @@ impl BarData<'_> {
             BarItem::Battery => {
                 let battery = self.battery?;
                 ItemText { battery: Some(battery), ..ItemText::short(format!("{}%", battery.percent)) }
+            }
+            BarItem::WeeklyPace => {
+                let pace = self.weekly_pace()?;
+                ItemText::short(pace.format_compact(self.l10n, self.speed_estimated))
             }
         })
         .filter(|t| !t.head.is_empty() || !t.tail.is_empty())

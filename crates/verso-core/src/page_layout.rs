@@ -99,10 +99,11 @@ pub enum BarItem {
     #[serde(rename = "clock_12h")]
     Clock12,
     Battery,
+    WeeklyPace,
 }
 impl BarItem {
     /// Every item, in the order the slot picker lists them.
-    pub const ALL: [BarItem; 14] = [
+    pub const ALL: [BarItem; 15] = [
         BarItem::ChapterTitle,
         BarItem::ChapterPagesLeft,
         BarItem::BookTitle,
@@ -117,6 +118,7 @@ impl BarItem {
         BarItem::Clock24,
         BarItem::Clock12,
         BarItem::Battery,
+        BarItem::WeeklyPace,
     ];
 }
 

@@ -89,6 +89,8 @@ pub(crate) fn sample_data(toc: &[TocEntry], l10n: L10n) -> BarData<'_> {
         page_map: Some(sample_page_map()),
         clock: Some(LocalTime { hour: 9, minute: 41 }),
         battery: Some(Battery { percent: 80, charging: false }),
+        weekly_pace: verso_core::stats::Day::parse("2026-12-29")
+            .map(|today| crate::reader::bars::WeeklyPaceContext { first_read_day: None, today }),
         l10n,
         ..BarData::default()
     }

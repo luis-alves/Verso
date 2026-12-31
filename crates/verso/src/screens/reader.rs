@@ -320,6 +320,12 @@ struct BarState {
     /// page numbers and contents are the layout's before, until the full
     /// layout lands, so the bars hide the items built on them.
     pages_stale: bool,
+    /// Weekly reading pace is enabled and this book sits inside the pace folder.
+    weekly_pace_active: bool,
+    /// The book's first recorded reading day (`BookStats::first_read_day`).
+    weekly_first_day: Option<verso_core::stats::Day>,
+    /// Local calendar day refreshed with `clock` on draws and wake.
+    today: Option<verso_core::stats::Day>,
 }
 impl BarState {
     fn anchor_offset(&self) -> Option<u64> {
@@ -718,6 +724,15 @@ impl Reader {
         .flatten();
         self.language.title = book.metadata.title.clone();
         self.book_path = Some(book.path.clone());
+        self.bars.weekly_pace_active = self.settings.weekly_pace
+            && self
+                .settings
+                .weekly_pace_folder
+                .as_deref()
+                .is_some_and(|folder| crate::weekly_pace::book_in_folder(&book.path, folder));
+        self.bars.weekly_first_day =
+            saved.stats.as_ref().and_then(|s| verso_core::stats::Day::parse(&s.first_read_day));
+        self.bars.today = verso_core::stats::Day::today();
         self.group = BookGroup::of(&book.path);
         self.sync_details = verso_core::sync::Details::of(&book.path, &book.metadata);
         if book.annotation_id.is_empty() {

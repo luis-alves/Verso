@@ -371,9 +371,9 @@ impl From<BarItem> for CoreBarItem {
     }
 }
 
-impl From<CoreBarItem> for BarItem {
-    fn from(item: CoreBarItem) -> Self {
-        match item {
+impl BarItem {
+    pub(crate) fn from_core(item: CoreBarItem) -> Option<Self> {
+        Some(match item {
             CoreBarItem::ChapterTitle => Self::ChapterTitle,
             CoreBarItem::ChapterPagesLeft => Self::ChapterPagesLeft,
             CoreBarItem::BookTitle => Self::BookTitle,
@@ -389,7 +389,8 @@ impl From<CoreBarItem> for BarItem {
             CoreBarItem::Clock24 => Self::Clock24h,
             CoreBarItem::Clock12 => Self::Clock12h,
             CoreBarItem::Battery => Self::Battery,
-        }
+            CoreBarItem::WeeklyPace => return None,
+        })
     }
 }
 
@@ -406,9 +407,9 @@ impl From<&Bar> for BarSettings {
     fn from(bar: &Bar) -> Self {
         Self {
             on: bar.on,
-            left: bar.slots[0].map(BarItem::from),
-            center: bar.slots[1].map(BarItem::from),
-            right: bar.slots[2].map(BarItem::from),
+            left: bar.slots[0].and_then(BarItem::from_core),
+            center: bar.slots[1].and_then(BarItem::from_core),
+            right: bar.slots[2].and_then(BarItem::from_core),
         }
     }
 }

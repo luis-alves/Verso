@@ -151,6 +151,12 @@ pub(super) fn bar_data<'a>(
         clock: bars.clock,
         battery: bars.battery,
         pages_stale: bars.pages_stale,
+        weekly_pace: bars
+            .weekly_pace_active
+            .then(|| {
+                bars.today.map(|today| reader::bars::WeeklyPaceContext { first_read_day: bars.weekly_first_day, today })
+            })
+            .flatten(),
         l10n,
     }
 }
