@@ -129,6 +129,7 @@
       "readest": false,
       "other": false
     },
+    "send_stats": false,
     "readest": {
       "username": "",
       "key": "",
