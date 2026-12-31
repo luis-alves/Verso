@@ -1,0 +1,8 @@
+Verso 0.6.103 (personal fork on develop).
+
+## New in this release
+- Automatic reading stats sync: push local reading sessions (stats/YYYY.json) and book records (stats/books.json) to PUT /api/v1/stats/sessions on custom/Other servers (verso-companion) using your existing progress sync credentials. Includes a one-time chunked historical backfill (200 sessions per batch), book linking via KOReader partial_md5 hashes, idempotent cumulative checkpoint updates, exact-count watermark advancement, and silent skipping on servers returning 404/405.
+- New Send reading stats toggle under Settings → Reading → Progress sync → Server (preset Other), localized in English and European Portuguese (pt-PT).
+- Weekly reading pace indicator on Home (folder-scoped) and Stats weekly filter, sitting summary, weekday strip, and book stat averages.
+- Lookup card opens compact and positioned away from the pressed word by default.
+- Upstream improvements from master: verso-core split, German and Hungarian translations, reading mark preserved across screen rotation, and Storyteller/Readest sync fixes.
