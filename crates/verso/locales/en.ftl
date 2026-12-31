@@ -1634,6 +1634,10 @@ sync-send-highlights-note = Sends your highlights and their notes to the server.
 sync-send-highlights-readest-note = Notes, colours and edits don't carry over.
 sync-send-highlights-unsupported = The server doesn't take highlights.
 sync-server-kw-highlights = sync, highlights, notes, clippings
+sync-send-stats = Send reading stats
+sync-send-stats-note = Sends your reading sessions and finished books to the server. Nothing comes back.
+sync-send-stats-unsupported = The server doesn't take reading stats.
+sync-server-kw-stats = sync, stats, statistics, sessions, reading time
 sync-opt-minutes =
     { $count ->
         [one] { $count } min

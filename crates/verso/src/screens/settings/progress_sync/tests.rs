@@ -648,6 +648,56 @@ fn the_unsupported_note_shows_for_the_server_that_refused_highlights() {
     );
 }
 
+#[test]
+fn send_stats_switch_shows_only_for_other_and_asks_for_a_backfill() {
+    use verso_core::sync::stats::StatsState;
+    let dir = tempfile::tempdir().unwrap();
+    let store = Store::at(dir.path().join("data"));
+    let config = Config {
+        on: true,
+        preset: Preset::Other,
+        address: "https://sync.example".into(),
+        username: "reader".into(),
+        key: "5f4d".into(),
+        ..Config::default()
+    };
+    StatsState { login: config.login().account(), backfilled: true, unsupported: true, ..Default::default() }
+        .save(&StatsState::path(&dir.path().join("data")))
+        .unwrap();
+    store.update_settings(|s| s.progress_sync = config.clone()).unwrap();
+    let (t, screen, mut page) = server_page(&store);
+    assert!(page.row_ids().contains(&"send_stats"));
+
+    store.sync();
+    let deadline = Instant::now() + std::time::Duration::from_secs(5);
+    while !store.sync().status().stats_unsupported_for(&config) {
+        assert!(Instant::now() < deadline, "the service publishes what it loaded");
+        std::thread::sleep(std::time::Duration::from_millis(2));
+    }
+    let mut redraw = false;
+    with_cx(&t, screen, &mut redraw, |cx| page.on_background(cx));
+    assert!(redraw, "the note changes while the page is open");
+    draw(&mut page, &t, screen);
+    assert_eq!(note(&page, "send_stats").as_deref(), Some("The server doesn't take reading stats."));
+
+    let stats_rect = page.control("send_stats");
+    tap(&mut page, &t, screen, stats_rect);
+    assert!(store.settings().progress_sync.send_stats());
+    assert!(store.sync().wait_idle_for(std::time::Duration::from_secs(5)));
+    let state = StatsState::load(&StatsState::path(&dir.path().join("data"))).unwrap();
+    assert!(!state.backfilled, "switching on clears backfilled");
+    assert!(!state.unsupported, "switching on clears unsupported");
+
+    // Hidden on all other presets.
+    let presets = page.control("preset").columns(PRESETS.len(), 0);
+    for (idx, preset) in [(0, Preset::BookOrbit), (1, Preset::Koreader), (2, Preset::CrossPoint), (3, Preset::Readest)]
+    {
+        tap(&mut page, &t, screen, presets[idx]);
+        draw(&mut page, &t, screen);
+        assert!(!page.row_ids().contains(&"send_stats"), "hidden for {preset:?}");
+    }
+}
+
 const KEY_ID: &str = "12345678-1234-5678-9abc-def012345678";
 
 fn json_reply(status: u16, body: &str) -> NetReply {

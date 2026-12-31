@@ -134,6 +134,7 @@ use std::time::{Duration, Instant};
 mod clippings;
 mod newest;
 mod sign_in;
+mod stats;
 pub use crate::sync::readest::Error as SignInError;
 pub use sign_in::SignInStep;
 
@@ -252,6 +253,9 @@ pub enum Job {
     /// *Send highlights* was turned on (after the setting is saved):
     /// highlights from before go with the next sends.
     HighlightsOn,
+    /// *Send reading stats* was turned on (after the setting is saved):
+    /// re-checks stats support and queues a full backfill on the next send.
+    StatsOn,
 }
 
 impl Job {
@@ -296,6 +300,8 @@ pub struct Status {
     pub stopped: Option<Login>,
     /// The account ([`Login::account`]) whose server has no clippings API.
     pub clippings_unsupported: Option<String>,
+    /// The account ([`Login::account`]) whose server has no reading stats API.
+    pub stats_unsupported: Option<String>,
 }
 impl Status {
     /// A 401 stopped automatic sync for `config`'s login (a changed login
@@ -308,6 +314,12 @@ impl Status {
     /// showed.
     pub fn clippings_unsupported_for(&self, config: &Config) -> bool {
         self.clippings_unsupported.as_ref().is_some_and(|account| *account == config.login().account())
+    }
+
+    /// `config`'s server doesn't take reading stats, as far as the last send
+    /// showed.
+    pub fn stats_unsupported_for(&self, config: &Config) -> bool {
+        self.stats_unsupported.as_ref().is_some_and(|account| *account == config.login().account())
     }
 
     /// How the last request with `config`'s login and server ended.
@@ -386,6 +398,7 @@ pub(crate) struct Hooks {
     /// while Storyteller sync is enabled), so KOSync/Readest skips them.
     pub skip_book: Arc<dyn Fn(&str) -> bool + Send + Sync>,
     pub highlights: clippings::Hooks,
+    pub stats: stats::Hooks,
 }
 
 enum Message {
@@ -532,6 +545,7 @@ impl Service {
         network: Arc<dyn Network>,
         save_readest: Box<SaveReadest>,
         newest: bool,
+        device_name: String,
     ) -> Arc<Self> {
         let path = State::path(&store.root());
         let books = store.clone();
@@ -540,6 +554,7 @@ impl Service {
         let skip_store = store.clone();
         let skip_cache = StorytellerBookCache::new(skip_store);
         let highlights = clippings::Hooks::new(&store);
+        let stats = stats::Hooks::new(&store, device_name);
         let hooks = Hooks {
             config: Box::new(move || store.config().progress_sync.clone()),
             server: Box::new(|config, device_id, total| {
@@ -559,6 +574,7 @@ impl Service {
             newest,
             skip_book: Arc::new(move |id| skip_cache.contains(id)),
             highlights,
+            stats,
         };
         Arc::new(Self::with(path, hooks))
     }
@@ -571,6 +587,7 @@ impl Service {
         let spawned = std::thread::Builder::new().name("verso-sync".into()).spawn(move || {
             let worker = Worker::new(path, hooks, thread_shared, rx);
             worker.publish_highlights();
+            worker.publish_stats();
             worker.run()
         });
         let jobs = match spawned {
@@ -1083,6 +1100,11 @@ struct Worker {
     highlights: clippings::Highlights,
     /// *Sync now*'s highlights, set aside for the jobs that came meanwhile.
     rest: Option<clippings::Rest>,
+    stats: stats::Stats,
+    /// *Sync now*'s stats upload, set aside for the jobs that came meanwhile.
+    stats_rest: Option<stats::Rest>,
+    /// Keeps Wi-Fi on while *Sync now*'s highlights or stats continue.
+    sync_now_hold: Option<Hold>,
     /// The books being read here, while they are checked.
     round: Option<newest::Round>,
     /// When the last round started (Unix seconds), and its login.
@@ -1110,6 +1132,7 @@ impl Worker {
         let state = load_state(&path);
         let mut worker = Self {
             highlights: clippings::Highlights::new(&path),
+            stats: stats::Stats::new(&path),
             path,
             loaded: state.is_some(),
             state: state.unwrap_or_default(),
@@ -1124,6 +1147,8 @@ impl Worker {
             last_page: None,
             answered: false,
             rest: None,
+            stats_rest: None,
+            sync_now_hold: None,
             round: None,
             last_round: None,
             settled: HashMap::new(),
@@ -1185,10 +1210,17 @@ impl Worker {
         true
     }
 
+    fn release_sync_now_hold_if_done(&mut self) {
+        if self.rest.is_none() && self.stats_rest.is_none() {
+            self.sync_now_hold = None;
+        }
+    }
+
     fn run(mut self) {
         self.open_offers();
         loop {
-            if self.rest.is_none() && self.round.is_none() {
+            if self.rest.is_none() && self.stats_rest.is_none() && self.round.is_none() {
+                self.sync_now_hold = None;
                 for done in self.pings.drain(..) {
                     let _ = done.send(());
                 }
@@ -1205,10 +1237,12 @@ impl Worker {
             // ended early (a successful Test connection) runs now.
             let retry = match self.backoff.until {
                 Some(until) => {
+                    let config = (self.hooks.config)();
                     let due = !self.state.pending.is_empty()
                         || self.check_due.is_some()
                         || self.round_due
-                        || self.highlights_due(&(self.hooks.config)());
+                        || self.highlights_due(&config)
+                        || self.stats_due(&config);
                     due.then(|| until.checked_sub((self.hooks.asleep)()).unwrap_or(now))
                 }
                 None => (self.check_due.is_some() || self.round_due).then_some(now),
@@ -1218,13 +1252,20 @@ impl Worker {
             // expiry, between other jobs.
             let sign_in_at = self.sign_in_deadline();
             let sign_in_now = sign_in_at.is_some_and(|at| at <= now);
-            if !retry_now && !sign_in_now && (self.round.is_some() || self.rest.is_some()) && !self.job_waiting() {
+            if !retry_now
+                && !sign_in_now
+                && (self.round.is_some() || self.rest.is_some() || self.stats_rest.is_some())
+                && !self.job_waiting()
+            {
                 if self.round.is_some() {
                     self.resume_round();
                     self.publish_offers();
-                } else {
+                } else if self.rest.is_some() {
                     self.resume_highlights();
+                } else {
+                    self.resume_stats();
                 }
+                self.release_sync_now_hold_if_done();
                 continue;
             }
             let message = match retry {
@@ -1260,7 +1301,12 @@ impl Worker {
                     self.cancel_sign_in_if_quitting();
                     let _ = done.send(());
                 }
-                Message::Sleep => self.sign_in_sleep(),
+                Message::Sleep => {
+                    self.rest = None;
+                    self.stats_rest = None;
+                    self.sync_now_hold = None;
+                    self.sign_in_sleep();
+                }
                 #[cfg(any(test, feature = "test-support"))]
                 Message::SignInTick => self.sign_in_due(),
                 #[cfg(any(test, feature = "test-support"))]
@@ -1294,6 +1340,7 @@ impl Worker {
         // Before the gates: highlights made while sync is Off, or before
         // a login is set, still go later.
         self.load_highlights();
+        self.load_stats();
         if job.brings_page() {
             self.pages += 1;
             self.last_page = None;
@@ -1301,6 +1348,7 @@ impl Worker {
         match job {
             Job::Annotated { ref book } => return self.annotated(book),
             Job::HighlightsOn => return self.highlights_on(),
+            Job::StatsOn => return self.stats_on(),
             Job::Settled { book, seen, taken } => return self.settle(book, seen, taken),
             Job::Reconnected => return self.reconnected(),
             // Before the Off, login and state gates.
@@ -1357,7 +1405,7 @@ impl Worker {
                 // retry's. Nothing pending holds no Wi-Fi.
                 let sends = matches!(trigger, Trigger::Wake | Trigger::Retry)
                     && self.sends(&config)
-                    && (!self.state.pending.is_empty() || self.highlights_due(&config));
+                    && (!self.state.pending.is_empty() || self.highlights_due(&config) || self.stats_due(&config));
                 let blocked = self.blocked();
                 // A check the back-off stops waits for its end. A trigger
                 // that doesn't check keeps one already due.
@@ -1395,6 +1443,7 @@ impl Worker {
                 }
                 if sends && clippings::went_through(&sent) {
                     self.send_highlights(&config, Some(&book.id));
+                    self.send_stats(&config);
                 } else if replied {
                     self.backfill_highlights(&config);
                 }
@@ -1408,12 +1457,14 @@ impl Worker {
                 }
                 let waits = !self.state.pending.is_empty()
                     || self.highlights_due(&config)
-                    || self.owes_highlights_backfill(&config);
+                    || self.owes_highlights_backfill(&config)
+                    || self.stats_due(&config);
                 if waits && self.sends(&config) && !self.blocked() {
                     let Ok(_hold) = (self.hooks.reach)(trigger, battery, config.wifi) else { return };
                     self.deadline = (trigger == Trigger::Sleep).then(|| Instant::now() + SLEEP_SEND);
                     if clippings::went_through(&self.flush(&config, Some(&book))) {
                         self.send_highlights(&config, Some(&book.id));
+                        self.send_stats(&config);
                     }
                     self.deadline = None;
                 }
@@ -1424,7 +1475,7 @@ impl Worker {
                 }
             }
             Job::Flush { trigger, battery } => {
-                let due = !self.state.pending.is_empty() || self.highlights_due(&config);
+                let due = !self.state.pending.is_empty() || self.highlights_due(&config) || self.stats_due(&config);
                 if !due || !self.sends(&config) || self.blocked() {
                     return;
                 }
@@ -1434,6 +1485,7 @@ impl Worker {
                 if clippings::went_through(&self.flush(&config, open.as_ref())) {
                     let open = open.as_ref().map(|book| book.id.as_str());
                     self.send_highlights(&config, open);
+                    self.send_stats(&config);
                 }
                 self.deadline = None;
             }
@@ -1446,6 +1498,7 @@ impl Worker {
                 // This one sends what an earlier one left. Its hold goes
                 // after the new one is taken, so Wi-Fi stays on.
                 self.rest = None;
+                self.stats_rest = None;
                 let result = match &hold {
                     Err(Offline) => Err(SyncError::Network("no Wi-Fi connection".into())),
                     Ok(_) => {
@@ -1455,19 +1508,25 @@ impl Worker {
                     }
                 };
                 log::info!("sync: sync now: {}", result_label(&result));
-                // Answered before the highlights, which may take a while and
-                // keep `hold` until they end.
+                // Answered before the highlights and stats, which may take a
+                // while and keep `sync_now_hold` until they end.
                 let reached = clippings::went_through(&result);
                 if self.hooks.newest && reached {
                     if !self.start_round(&config, Some((id, result)), None) {
+                        self.release_sync_now_hold_if_done();
                         return;
                     }
                 } else {
                     self.reply(Reply::Answered { id, result });
                 }
                 if reached {
+                    self.sync_now_hold = hold.ok().flatten();
                     let open = open.as_ref().map(|(book, _)| book.id.as_str());
-                    self.sync_now_highlights(&config, open, sleeps, hold.ok().flatten());
+                    self.sync_now_highlights(&config, open, sleeps);
+                    self.sync_now_stats(&config, sleeps);
+                    self.release_sync_now_hold_if_done();
+                } else {
+                    self.release_sync_now_hold_if_done();
                 }
             }
             Job::Check { id } => {
@@ -1493,6 +1552,8 @@ impl Worker {
                     Err(SyncError::Unauthorized) => {
                         self.stopped = Some(config.login());
                         self.rest = None;
+                        self.stats_rest = None;
+                        self.release_sync_now_hold_if_done();
                     }
                     Err(_) => {}
                 }
@@ -1501,11 +1562,14 @@ impl Worker {
                 self.reply(Reply::Answered { id, result });
                 if works {
                     self.recheck_highlights();
+                    self.recheck_stats();
                     if self.sends(&config) {
                         let open = lock(&self.shared).open.as_ref().map(|(book, _)| book.id.clone());
                         self.send_highlights(&config, open.as_deref());
+                        self.send_stats(&config);
                     } else {
                         self.highlights_rechecked();
+                        self.stats_rechecked();
                     }
                 }
             }
@@ -1524,6 +1588,7 @@ impl Worker {
             // Taken before the gates.
             Job::Annotated { .. }
             | Job::HighlightsOn
+            | Job::StatsOn
             | Job::Settled { .. }
             | Job::Reconnected
             | Job::SignIn { .. }
@@ -1549,6 +1614,8 @@ impl Worker {
     fn scope_login(&mut self, config: &Config, even_off: bool) -> Result<Login, SyncError> {
         // Another login's job scopes the state to it.
         self.rest.take_if(|rest| !rest.allowed(config));
+        self.stats_rest.take_if(|rest| !rest.allowed(config));
+        self.release_sync_now_hold_if_done();
         if !config.on && !even_off {
             return Err(SyncError::Off);
         }
@@ -1575,6 +1642,7 @@ impl Worker {
             self.save();
         }
         self.highlights_login(&login.account());
+        self.stats_login(&login.account());
         self.drop_untaken(config);
         Ok(login)
     }
@@ -2328,9 +2396,11 @@ impl Worker {
                 self.backoff.network = matches!(e, SyncError::Network(_));
             }
         }
-        // A back-off or a stop that came up ends *Sync now*'s highlights too.
+        // A back-off or a stop that came up ends *Sync now*'s highlights and stats too.
         if !matches!(result, Ok(()) | Err(SyncError::Conflict(_))) {
             self.rest = None;
+            self.stats_rest = None;
+            self.release_sync_now_hold_if_done();
         }
         self.show(config, result);
     }

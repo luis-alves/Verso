@@ -404,6 +404,7 @@ impl Setup {
             Box::new(|_, _, _| Ok(None)),
             &self.readest_base,
             &self.clock,
+            self.data.clone(),
         )
     }
 }

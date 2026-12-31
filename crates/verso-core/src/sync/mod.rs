@@ -26,6 +26,7 @@ pub mod kosync;
 pub mod readest;
 pub mod service;
 pub mod state;
+pub mod stats;
 #[cfg(test)]
 mod tests;
 
@@ -290,6 +291,11 @@ pub trait Server: Send + Sync {
     /// how many the server accepted. The default answers 404 (no clippings
     /// API), which is what a server without one says.
     fn send_clippings(&self, _key: &Key, _items: &[clippings::Item]) -> Result<usize, SyncError> {
+        Err(SyncError::Status(404))
+    }
+    /// Sends a batch of reading sessions and book records; returns the
+    /// accepted counts. The default answers 404 (no stats API).
+    fn send_stats(&self, _batch: &stats::StatsBatch) -> Result<stats::StatsReply, SyncError> {
         Err(SyncError::Status(404))
     }
     /// *Test connection*.

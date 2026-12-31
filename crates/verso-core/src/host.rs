@@ -27,4 +27,8 @@ pub trait Host: Send + Sync {
     /// Pushes the saved configuration if it couldn't be read before, so a
     /// worker about to start doesn't get the defaults that stood in for it.
     fn refresh_config(&self);
+    /// Human-readable device name for sync payloads (e.g. "Kindle Scribe (2022)").
+    fn device_name(&self) -> String {
+        "Verso".into()
+    }
 }

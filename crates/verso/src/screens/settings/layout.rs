@@ -158,17 +158,48 @@ fn fit_gaps(t: &Theme, rows: &mut [Placed], bottom: i32) {
     if overflow <= 0 {
         return;
     }
-    let spare = |gap: i32| (gap - t.mm(1.0)).max(0);
-    let available: i32 = rows.windows(2).map(|r| spare(r[1].rect.y - r[0].rect.bottom())).sum();
-    if available < overflow {
+    let floor = t.mm(1.0);
+    let max_available: i32 = rows.windows(2).map(|r| (r[1].rect.y - r[0].rect.bottom() - floor).max(0)).sum();
+    if max_available < overflow {
         return;
     }
-    let mut previous = rows[0].rect.bottom();
-    let mut total = 0;
-    for row in &mut rows[1..] {
-        total += spare(row.rect.y - previous);
-        previous = row.rect.bottom();
-        *row = row.moved(0, -(total * overflow / available));
+    let target_above = |p: &Placed| {
+        if p.control.h > 0 && p.control.h < t.target {
+            let hit_y = p.control.center().y - t.target / 2;
+            (p.rect.y - hit_y).max(0)
+        } else {
+            0
+        }
+    };
+    let target_below = |p: &Placed| {
+        if p.control.h > 0 && p.control.h < t.target {
+            let hit_bottom = p.control.center().y - t.target / 2 + t.target + 1;
+            (hit_bottom - p.rect.bottom()).max(0)
+        } else {
+            0
+        }
+    };
+    let shrink = |rows: &mut [Placed], want: i32, min_gap: &dyn Fn(&Placed, &Placed) -> i32| {
+        let spare = |a: &Placed, b: &Placed| (b.rect.y - a.rect.bottom() - min_gap(a, b)).max(0);
+        let available: i32 = rows.windows(2).map(|r| spare(&r[0], &r[1])).sum();
+        let take = want.min(available);
+        if take <= 0 {
+            return;
+        }
+        let mut previous = rows[0];
+        let mut total = 0;
+        for row in &mut rows[1..] {
+            total += spare(&previous, row);
+            previous = *row;
+            *row = row.moved(0, -(total * take / available));
+        }
+    };
+    // Pass 1: preserve switch touch-target clearance wherever possible.
+    shrink(rows, overflow, &|a, b| floor.max(target_below(a) + target_above(b)));
+    // Pass 2: if overflow remains (e.g. non-switch controls), use remaining gap down to `floor`.
+    let remaining = rows.last().map_or(0, |last| last.rect.bottom() - bottom);
+    if remaining > 0 {
+        shrink(rows, remaining, &|_, _| floor);
     }
 }
 
