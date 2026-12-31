@@ -1,0 +1,7 @@
+Verso 0.7.100 (personal fork on develop).
+
+## New in this release
+- In-book Weekly pace (Ritmo semanal) bar widget: add it to your header or footer in Page layout to see today's pages left/ahead and estimated time (or % fallback). Automatically hidden for books outside your weekly pace folder.
+- Today's weekly pace target tick on the reader's in-book progress line (LTR & RTL), rendered with a 1 px paper halo so it stays sharp over the filled track.
+- Fixed a collapsible_if Clippy warning in Reading Stats and updated settings test fixtures for progress_sync.send_stats.
+- Rebased onto upstream Verso 0.7.1 (0.7.0 + 0.7.1): Japanese dictionary deinflection improvements, keeping your place in a book across screen rotation, showing every line of short text files, removing the 2x word-spacing justification cutoff, single-refresh menus on i.MX Kobos, and German Page layout fit fixes.
