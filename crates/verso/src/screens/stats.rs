@@ -636,12 +636,13 @@ fn read(store: &Store, today: Option<Day>) -> Loaded {
     };
     let mut remaining_mins = HashMap::new();
     for book in history.books(Filter::All) {
-        if !book.finished && book.totals.secs > 0 && kept.contains(&book.id) {
-            if let Some(info) = store.book(&book.id).reading_info.as_deref()
-                && let Some(mins) = info.book_minutes
-            {
-                remaining_mins.insert(book.id.clone(), (mins, info.estimated));
-            }
+        if !book.finished
+            && book.totals.secs > 0
+            && kept.contains(&book.id)
+            && let Some(info) = store.book(&book.id).reading_info.as_deref()
+            && let Some(mins) = info.book_minutes
+        {
+            remaining_mins.insert(book.id.clone(), (mins, info.estimated));
         }
     }
     Loaded { history, kept, weekly_ids, remaining_mins }
