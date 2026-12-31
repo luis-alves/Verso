@@ -818,7 +818,8 @@ fn forget_readest_clears_the_login_locally() {
             Ok(None)
         });
         let saved_config = t.config.clone();
-        let mut hooks = super::hooks(&t.fake, &t.config, &t.stored, &t.opened, reach, &t.readest_base, &t.clock);
+        let mut hooks =
+            super::hooks(&t.fake, &t.config, &t.stored, &t.opened, reach, &t.readest_base, &t.clock, t.data.clone());
         hooks.save_readest = Box::new(move |login| {
             if saved {
                 lock(&saved_config).readest = login;
@@ -910,7 +911,8 @@ fn a_login_that_cannot_be_saved_revokes_the_new_key_and_keeps_the_hold_until_the
         *lock(&t.readest_base) = server.base.clone();
         *lock(&t.clock) = Some(Instant::now());
         let (keeper, reach) = wifi_reach();
-        let mut hooks = super::hooks(&t.fake, &t.config, &t.stored, &t.opened, reach, &t.readest_base, &t.clock);
+        let mut hooks =
+            super::hooks(&t.fake, &t.config, &t.stored, &t.opened, reach, &t.readest_base, &t.clock, t.data.clone());
         hooks.save_readest = Box::new(|_| false);
         let service = Service::with(State::path(&t.data), hooks);
         service.wait_idle();
@@ -1010,8 +1012,16 @@ fn a_saved_readest_login_starts_signed_in() {
         config.readest =
             ReadestLogin { username: "reader@example.com".into(), key: "saved-key-hash".into(), key_id: KEY_ID.into() };
     }
-    let hooks =
-        super::hooks(&t.fake, &t.config, &t.stored, &t.opened, Box::new(|_, _, _| Ok(None)), &t.readest_base, &t.clock);
+    let hooks = super::hooks(
+        &t.fake,
+        &t.config,
+        &t.stored,
+        &t.opened,
+        Box::new(|_, _, _| Ok(None)),
+        &t.readest_base,
+        &t.clock,
+        t.data.clone(),
+    );
     let service = Service::with(State::path(&t.data), hooks);
     service.wait_idle();
     assert_eq!(service.sign_in_step(), SignInStep::SignedIn);

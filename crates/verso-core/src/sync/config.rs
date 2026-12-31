@@ -225,6 +225,8 @@ pub struct Config {
     pub send_details: BookDetails,
     /// Sends highlights to the server.
     pub send_highlights: SendHighlights,
+    /// Sends reading sessions and book finish history to a custom server.
+    pub send_stats: bool,
     /// Readest's separate login, used only while the preset is Readest.
     pub readest: ReadestLogin,
 }
@@ -245,6 +247,7 @@ impl fmt::Debug for Config {
             .field("matching", &self.matching)
             .field("send_details", &self.send_details)
             .field("send_highlights", &self.send_highlights)
+            .field("send_stats", &self.send_stats)
             .field("readest", &self.readest)
             .finish()
     }
@@ -266,6 +269,7 @@ impl Default for Config {
             matching: Matching::default(),
             send_details: BookDetails::default(),
             send_highlights: SendHighlights::default(),
+            send_stats: false,
             readest: ReadestLogin::default(),
         }
     }
@@ -304,6 +308,16 @@ impl Config {
             Preset::CrossPoint => self.send_highlights.crosspoint = on,
             Preset::Readest => self.send_highlights.readest = on,
             Preset::Other => self.send_highlights.other = on,
+        }
+    }
+
+    pub fn send_stats(&self) -> bool {
+        self.preset == Preset::Other && self.send_stats
+    }
+
+    pub fn set_send_stats(&mut self, on: bool) {
+        if self.preset == Preset::Other {
+            self.send_stats = on;
         }
     }
 
@@ -544,6 +558,7 @@ impl<'de> Deserialize<'de> for Config {
                 readest: field(highlights, "readest").unwrap_or(d.send_highlights.readest),
                 other: field(highlights, "other").unwrap_or(d.send_highlights.other),
             },
+            send_stats: field(&v, "send_stats").unwrap_or(d.send_stats),
             // Signed in only when every field is there; a missing field is
             // signed out.
             readest: match (

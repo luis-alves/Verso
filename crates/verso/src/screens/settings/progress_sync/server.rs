@@ -96,6 +96,8 @@ pub(in crate::screens::settings) struct SyncServerPage {
     shown_step: SignInStep,
     /// `highlights_unsupported` when last looked at.
     unsupported: bool,
+    /// `stats_unsupported` when last looked at.
+    stats_unsupported: bool,
 }
 
 /// The server doesn't take highlights, as far as the last send showed.
@@ -105,6 +107,13 @@ fn highlights_unsupported(env: &Env) -> bool {
         .is_some_and(|service| service.status().clippings_unsupported_for(&env.store.settings().progress_sync))
 }
 
+/// The server doesn't take reading stats, as far as the last send showed.
+fn stats_unsupported(env: &Env) -> bool {
+    env.store
+        .sync_started()
+        .is_some_and(|service| service.status().stats_unsupported_for(&env.store.settings().progress_sync))
+}
+
 impl SyncServerPage {
     pub(in crate::screens::settings) fn new(screen: Rect, env: Env) -> Self {
         let asking = Asking::new(&env, Ask::Check);
@@ -112,6 +121,7 @@ impl SyncServerPage {
         let shown_step = current_step(&env);
         Self {
             unsupported: highlights_unsupported(&env),
+            stats_unsupported: stats_unsupported(&env),
             env,
             screen,
             editing: None,
@@ -380,21 +390,39 @@ impl Page for SyncServerPage {
         };
         let details = matches!(sync.preset, Preset::CrossPoint | Preset::Readest | Preset::Other);
         let details_row = || {
-            Row::switch("send_details", l10n.t("sync-send-details"), sync.send_details())
-                .note(l10n.t("sync-send-details-note"))
-                .keywords(l10n.keywords("sync-server-kw-details"))
+            let row = Row::switch("send_details", l10n.t("sync-send-details"), sync.send_details())
+                .keywords(l10n.keywords("sync-server-kw-details"));
+            if sync.preset == Preset::Other {
+                row.spare_note(l10n.t("sync-send-details-note"))
+            } else {
+                row.note(l10n.t("sync-send-details-note"))
+            }
         };
         let highlights_row = || {
-            let key = if highlights_unsupported(&self.env) {
+            let unsupported = highlights_unsupported(&self.env);
+            let key = if unsupported {
                 "sync-send-highlights-unsupported"
             } else if sync.preset == Preset::Readest {
                 "sync-send-highlights-readest-note"
             } else {
                 "sync-send-highlights-note"
             };
-            Row::switch("send_highlights", l10n.t("sync-send-highlights"), sync.send_highlights())
-                .note(l10n.t(key))
-                .keywords(l10n.keywords("sync-server-kw-highlights"))
+            let row = Row::switch("send_highlights", l10n.t("sync-send-highlights"), sync.send_highlights())
+                .keywords(l10n.keywords("sync-server-kw-highlights"));
+            if sync.preset == Preset::Other && !unsupported {
+                row.spare_note(l10n.t(key))
+            } else {
+                row.note(l10n.t(key))
+            }
+        };
+        let stats_row = || {
+            let row = Row::switch("send_stats", l10n.t("sync-send-stats"), sync.send_stats())
+                .keywords(l10n.keywords("sync-server-kw-stats"));
+            if stats_unsupported(&self.env) {
+                row.note(l10n.t("sync-send-stats-unsupported"))
+            } else {
+                row.spare_note(l10n.t("sync-send-stats-note"))
+            }
         };
         if sync.preset == Preset::Readest {
             let step = self.step();
@@ -482,6 +510,9 @@ impl Page for SyncServerPage {
             let mut group = vec![details_row()];
             if matches!(sync.preset, Preset::CrossPoint | Preset::Other) {
                 group.push(highlights_row());
+            }
+            if sync.preset == Preset::Other {
+                group.push(stats_row());
             }
             sections.push(Section::new(group));
         }
@@ -616,6 +647,15 @@ impl Page for SyncServerPage {
                     self.env.store.sync().send(Job::HighlightsOn);
                 }
             }
+            ("send_stats", RowEvent::Switch(on)) => {
+                let was_on = self.env.store.settings().progress_sync.send_stats();
+                if save(&self.env.store, cx, "settings-what-sync-server", |s| s.progress_sync.set_send_stats(on))
+                    && on
+                    && !was_on
+                {
+                    self.env.store.sync().send(Job::StatsOn);
+                }
+            }
             _ => {}
         }
         Action::None
@@ -701,7 +741,9 @@ impl Page for SyncServerPage {
         }
         let unsupported = highlights_unsupported(&self.env);
         let unsupported_changed = std::mem::replace(&mut self.unsupported, unsupported) != unsupported;
-        if step_changed || unsupported_changed {
+        let stats_bad = stats_unsupported(&self.env);
+        let stats_changed = std::mem::replace(&mut self.stats_unsupported, stats_bad) != stats_bad;
+        if step_changed || unsupported_changed || stats_changed {
             cx.redraw();
         }
         let Some(result) = self.asking.answer(&self.env) else { return };

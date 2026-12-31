@@ -181,9 +181,31 @@ pub fn read_books(root: &Path) -> Books {
 pub fn read_summary(root: &Path) -> Option<StatsSummary> {
     read(&dir(root).join("summary.json"))
 }
+/// Reads a year file without modifying or setting aside a corrupt one.
+/// A file from a newer Verso returns `Ok(None)`.
+pub fn read_year_checked(root: &Path, year: i32) -> Result<Option<Year>> {
+    let path = year_path(root, year);
+    let value: Option<Year> = crate::store::read_checked(&path)?;
+    if let Some(v) = value.as_ref().filter(|v| v.version() > VERSION) {
+        log::warn!("ignoring {}: version {} is newer than {VERSION}", path.display(), v.version());
+        return Ok(None);
+    }
+    Ok(value)
+}
+/// Reads `books.json` without modifying or setting aside a corrupt one.
+/// A file from a newer Verso returns `Ok(None)`.
+pub fn read_books_checked(root: &Path) -> Result<Option<Books>> {
+    let path = dir(root).join("books.json");
+    let value: Option<Books> = crate::store::read_checked(&path)?;
+    if let Some(v) = value.as_ref().filter(|v| v.version() > VERSION) {
+        log::warn!("ignoring {}: version {} is newer than {VERSION}", path.display(), v.version());
+        return Ok(None);
+    }
+    Ok(value)
+}
 
 /// The years that have a file, from one listing; none without a folder.
-fn years_on_disk(root: &Path) -> Result<Vec<i32>> {
+pub fn years_on_disk(root: &Path) -> Result<Vec<i32>> {
     let entries = match std::fs::read_dir(dir(root)) {
         Ok(entries) => entries,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),

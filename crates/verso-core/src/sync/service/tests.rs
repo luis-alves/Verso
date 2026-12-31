@@ -11,6 +11,7 @@ mod clippings;
 mod newest;
 #[cfg(test)]
 mod sign_in;
+mod stats;
 
 #[cfg(test)]
 /// A stand-in for the Kindle's Wi-Fi keeper in Automatic mode: the first
@@ -158,6 +159,7 @@ pub struct Fake {
     /// Gives no times, as Komga: neither in a record nor for a `PUT`.
     undated: Mutex<bool>,
     highlights: clippings::FakeClippings,
+    stats: stats::FakeStats,
 }
 impl Fake {
     pub fn requests(&self) -> Vec<String> {
@@ -235,6 +237,9 @@ impl Server for Handle {
     fn send_clippings(&self, key: &Key, items: &[crate::sync::clippings::Item]) -> Result<usize, SyncError> {
         self.0.take_clippings(key, items)
     }
+    fn send_stats(&self, batch: &crate::sync::stats::StatsBatch) -> Result<crate::sync::stats::StatsReply, SyncError> {
+        self.0.take_stats(batch)
+    }
 }
 
 pub struct Setup {
@@ -302,7 +307,7 @@ fn setup_as(direction: Option<Direction>, reach: Box<Reach>, newest: bool, befor
     let readest_base = Arc::new(Mutex::new(crate::sync::kosync::READEST_SERVER.to_owned()));
     let clock = Arc::new(Mutex::new(None));
     before(&data);
-    let mut hooks = hooks(&fake, &config, &stored, &opened, reach, &readest_base, &clock);
+    let mut hooks = hooks(&fake, &config, &stored, &opened, reach, &readest_base, &clock, data.clone());
     hooks.newest = newest;
     let asleep = Arc::new(Mutex::new(Duration::ZERO));
     let slept = asleep.clone();
@@ -315,6 +320,7 @@ fn setup_as(direction: Option<Direction>, reach: Box<Reach>, newest: bool, befor
 }
 
 /// The service's view of the test's world.
+#[allow(clippy::too_many_arguments)]
 pub(super) fn hooks(
     fake: &Arc<Fake>,
     config: &Arc<Mutex<Config>>,
@@ -323,6 +329,7 @@ pub(super) fn hooks(
     reach: Box<Reach>,
     readest_base: &Arc<Mutex<String>>,
     clock: &Arc<Mutex<Option<Instant>>>,
+    data: PathBuf,
 ) -> Hooks {
     let (server, settings, saved, read, library) =
         (fake.clone(), config.clone(), config.clone(), stored.clone(), opened.clone());
@@ -352,6 +359,7 @@ pub(super) fn hooks(
         newest: false,
         skip_book: Arc::new(|_| false),
         highlights: clippings::hooks(fake),
+        stats: stats::hooks(fake, data),
     }
 }
 impl Setup {
@@ -404,8 +412,16 @@ impl Setup {
     #[cfg(test)]
     fn restart(&mut self, newest: bool) {
         let reach = Box::new(|_, _, _| Ok(None));
-        let mut hooks =
-            hooks(&self.fake, &self.config, &self.stored, &self.opened, reach, &self.readest_base, &self.clock);
+        let mut hooks = hooks(
+            &self.fake,
+            &self.config,
+            &self.stored,
+            &self.opened,
+            reach,
+            &self.readest_base,
+            &self.clock,
+            self.data.clone(),
+        );
         hooks.newest = newest;
         self.service = Arc::new(Service::with(State::path(&self.data), hooks));
         self.service.wait_idle();

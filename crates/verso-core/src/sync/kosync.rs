@@ -182,6 +182,18 @@ impl Server for Kosync {
             .and_then(|n| usize::try_from(n).ok());
         accepted.ok_or(SyncError::Unreadable)
     }
+
+    /// PUTs one batch of reading stats to `/api/v1/stats/sessions`. Requires
+    /// HTTP 200 with a JSON `{accepted_sessions, accepted_books}` reply.
+    fn send_stats(&self, batch: &super::stats::StatsBatch) -> Result<super::stats::StatsReply, SyncError> {
+        let url = format!("{}/api/v1/stats/sessions", self.base);
+        let body = serde_json::to_vec(batch).map_err(|_| SyncError::Unreadable)?;
+        let answer = self.client.put_json(&url, &self.headers(), &body, MAX_REPLY).map_err(fetch_error)?;
+        if answer.status != 200 {
+            return Err(status_error(&answer));
+        }
+        serde_json::from_slice(&answer.body).map_err(|_| SyncError::Unreadable)
+    }
 }
 
 /// A position as kosync's `progress`: KOReader's 1-based page for a paged

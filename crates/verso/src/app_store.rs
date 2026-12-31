@@ -95,6 +95,8 @@ struct Services {
     updates: OnceLock<Arc<crate::update::Updates>>,
     /// Every Wi-Fi switch, made on first use.
     wifi: OnceLock<Arc<crate::platform::wifi::Keeper>>,
+    /// Device model name from `platform.model()`, for sync payloads.
+    device_name: std::sync::Mutex<String>,
 }
 impl Services {
     fn updates(&self) -> Arc<crate::update::Updates> {
@@ -138,6 +140,10 @@ impl Host for Services {
     fn refresh_config(&self) {
         self.settings.retry_unread();
     }
+    fn device_name(&self) -> String {
+        let model = self.device_name.lock_unpoisoned().trim().to_owned();
+        if !model.is_empty() { model } else { crate::platform::device_name().to_owned() }
+    }
 }
 impl std::ops::Deref for Store {
     type Target = verso_core::store::Store;
@@ -160,6 +166,7 @@ impl Store {
             paths: paths.clone(),
             updates: Default::default(),
             wifi: Default::default(),
+            device_name: Default::default(),
         });
         Self {
             core: verso_core::store::Store::new(paths, config, Some(services.clone())),
@@ -225,6 +232,7 @@ impl Store {
     }
     /// The model name for the About page, from `platform.model()`.
     pub fn with_model_name(mut self, model_name: String) -> Self {
+        *self.services.device_name.lock_unpoisoned() = model_name.clone();
         self.model_name = model_name;
         self
     }

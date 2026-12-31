@@ -358,4 +358,79 @@ fn the_default_send_clippings_answers_404() {
         }
     }
     assert_eq!(NoClippings.send_clippings(&Key("abc".into()), &[clipping()]), Err(SyncError::Status(404)));
+    assert_eq!(NoClippings.send_stats(&crate::sync::stats::StatsBatch::default()), Err(SyncError::Status(404)));
+}
+
+#[test]
+fn stats_put_the_batch_and_parse_reply() {
+    use crate::sync::stats::{StatsBatch, StatsBook, StatsReply, StatsSession};
+    let batch = StatsBatch {
+        device: "Kindle Scribe".into(),
+        device_id: "KINDLE".into(),
+        books: vec![StatsBook {
+            book_id: "b1".into(),
+            document: Some("deadbeef".into()),
+            title: "Dune".into(),
+            authors: "Frank Herbert".into(),
+            filename: Some("Dune.epub".into()),
+            language: Some("en".into()),
+            finished: true,
+            finished_dates: vec!["2026-11-23".into()],
+        }],
+        sessions: vec![StatsSession {
+            id: 42,
+            book_id: "b1".into(),
+            document: Some("deadbeef".into()),
+            date: "2026-12-30".into(),
+            start: 1_735_580_000,
+            end: 1_735_581_800,
+            tz_offset_mins: 60,
+            secs: 1_620,
+            pages: 28,
+            chars: 41_200,
+            timed_secs: 1_540,
+            listening_secs: 0,
+        }],
+    };
+    let server = Server::answering(|r| match r.method.as_str() {
+        "PUT" => json(200, r#"{"accepted_sessions":1,"accepted_books":1}"#),
+        _ => Reply::Status(404),
+    });
+    assert_eq!(kosync(&server).send_stats(&batch), Ok(StatsReply { accepted_sessions: 1, accepted_books: 1 }));
+    let put = server.request(0);
+    assert_eq!((put.method.as_str(), put.path.as_str()), ("PUT", "/api/v1/stats/sessions"));
+    let headers = ["x-auth-user", "x-auth-key", "content-type"].map(|h| put.header(h).unwrap_or_default());
+    assert_eq!(headers, ["reader", "5f4dcc3b", "application/json"]);
+    let body: Value = serde_json::from_str(&put.body).unwrap();
+    assert_eq!(body, serde_json::to_value(&batch).unwrap());
+}
+
+#[test]
+fn stats_statuses_require_200_and_valid_reply() {
+    use crate::sync::stats::StatsBatch;
+    let server = Server::answering(|r| match r.header("x-auth-user").unwrap_or_default() {
+        "missing" => Reply::Status(404),
+        "method" => Reply::Status(405),
+        "wrong" => Reply::Status(401),
+        "broken" => Reply::Status(500),
+        "accepted" => json(202, r#"{"accepted_sessions":0,"accepted_books":0}"#),
+        "empty" => json(204, ""),
+        "garbled" => json(200, "<html>"),
+        _ => json(200, r#"{"accepted_sessions":0}"#),
+    });
+    let batch = StatsBatch::default();
+    for (user, want) in [
+        ("missing", Err(SyncError::Status(404))),
+        ("method", Err(SyncError::Status(405))),
+        ("wrong", Err(SyncError::Unauthorized)),
+        ("broken", Err(SyncError::Status(500))),
+        ("accepted", Err(SyncError::Status(202))),
+        ("empty", Err(SyncError::Status(204))),
+        ("garbled", Err(SyncError::Unreadable)),
+        ("partial", Err(SyncError::Unreadable)),
+    ] {
+        let mut settings = config(Preset::Other, &server.base);
+        settings.username = user.into();
+        assert_eq!(Kosync::new(&settings, "KINDLE").send_stats(&batch), want, "{user}");
+    }
 }

@@ -33,7 +33,6 @@
 //!   log gets counts and statuses, never text, titles, ids or keys.
 use super::{Config, Key, Preset, SyncError, Worker, lock, loggable};
 use crate::annotations::{self, Annotation};
-use crate::network::Hold;
 use crate::sync::clippings::{ClippingsState, Item, batches, build_items, diff};
 use crate::sync::config::syncable;
 use std::collections::{HashMap, HashSet, VecDeque};
@@ -223,8 +222,6 @@ pub(super) struct Rest {
     pub(super) answered: bool,
     /// `Shared::sleeps` when it was asked for.
     sleeps: u64,
-    /// Keeps Wi-Fi on until the rest is sent or dropped.
-    _hold: Option<Hold>,
 }
 impl Rest {
     pub fn allowed(&self, now: &Config) -> bool {
@@ -365,14 +362,14 @@ impl Worker {
     /// *Sync now*'s last step: like [`Self::send_highlights`], but every due
     /// book, making way for other jobs. `sleeps` is `Shared::sleeps` when
     /// it was asked for.
-    pub(super) fn sync_now_highlights(&mut self, config: &Config, open: Option<&str>, sleeps: u64, hold: Option<Hold>) {
+    pub(super) fn sync_now_highlights(&mut self, config: &Config, open: Option<&str>, sleeps: u64) {
         // A failed round drops rest in outcome(), leaving the saved flags intact.
         let books = if self.round.is_some() && !self.answered {
             Books::Waiting { open: open.map(str::to_owned) }
         } else {
             Books::Ready(self.prepare_highlights(config, open))
         };
-        self.rest = Some(Rest { config: config.clone(), books, answered: self.answered, sleeps, _hold: hold });
+        self.rest = Some(Rest { config: config.clone(), books, answered: self.answered, sleeps });
         // A round answers *Sync now*, so it goes first; the loop comes back.
         if self.round.is_none() {
             self.resume_highlights();
@@ -598,7 +595,7 @@ impl Worker {
         Next::Book
     }
 
-    fn quitting(&self) -> bool {
+    pub(super) fn quitting(&self) -> bool {
         lock(&self.shared).quitting
     }
 
