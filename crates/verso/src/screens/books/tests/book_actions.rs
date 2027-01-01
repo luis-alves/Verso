@@ -1036,3 +1036,59 @@ fn pinning_books_respects_limit_and_status_rules() -> anyhow::Result<()> {
     std::fs::remove_dir_all(root)?;
     Ok(())
 }
+
+#[test]
+fn book_details_for_book_renders_grouped_metadata_and_inline_synopsis() {
+    let l10n = L10n::default();
+    let t = Theme::for_dpi(300);
+    let screen = Rect::new(0, 0, 1272, 1696);
+    let mut book = verso_core::library::selection_tests::book(0);
+    book.path = "/mnt/us/books/Pulitzer/Bridge.epub".into();
+    book.metadata.title = "The Bridge of San Luis Rey".into();
+    book.metadata.authors = "Thornton Wilder".into();
+    book.metadata.series = "Pulitzer Fiction".into();
+    book.metadata.series_index = "11".into();
+    book.metadata.language = "en".into();
+    book.metadata.subjects = vec!["Fiction / Historical".into(), "Classic".into()];
+    book.metadata.length = 242_500;
+    book.stamp.size = 640_000;
+    book.stamp.modified_secs = 1_795_000_000;
+    let ctx = super::super::sheets::BookDetailsContext {
+        extra: verso_core::library::ExtraMetadata {
+            publisher: Some("Harper Perennial".into()),
+            published: Some("1927-11-15".into()),
+            isbn: Some("978-0-06-092987-9".into()),
+            translators: vec!["José Lima".into()],
+            synopsis: Some("<p>First   paragraph.</p><p>Second paragraph.</p>".into()),
+        },
+        highlights: 1,
+        bookmarks: 2,
+        global_speed: None,
+        page_chars: 1800,
+    };
+    let details = Details::for_book(&t, screen, &book, &BookState::default(), &ctx, l10n);
+    assert!(details.content.contains("Published: 15 Nov 1927"), "{}", details.content);
+    assert!(details.content.contains("Publisher: Harper Perennial"), "{}", details.content);
+    assert!(details.content.contains("Translator: José Lima"), "{}", details.content);
+    assert!(details.content.contains("ISBN: 978-0-06-092987-9"), "{}", details.content);
+    assert!(details.content.contains("Genres: Historical Fiction · Classic"), "{}", details.content);
+    assert!(details.content.contains("Length: ~135 pages · ~48,500 words · ~"), "{}", details.content);
+    assert!(details.content.contains("Annotations: 1 highlight · 2 bookmarks"), "{}", details.content);
+    assert!(details.content.contains("Format: EPUB · 640 KB · Added "), "{}", details.content);
+    assert!(details.content.contains("Synopsis\nFirst paragraph.\n\nSecond paragraph."), "{}", details.content);
+
+    // Calibre sentinel dates are suppressed.
+    assert_eq!(super::super::text::format_published("0101-01-01T00:00:00+00:00", l10n), None);
+    assert_eq!(super::super::text::format_published("1927", l10n).as_deref(), Some("1927"));
+    assert_eq!(super::super::text::format_published("1927-11", l10n).as_deref(), Some("Nov 1927"));
+
+    // Pagination keeps words whole when whitespace exists and preserves content.
+    let mut text = crate::gfx::TextRenderer::new();
+    let prose = "wonderful ".repeat(200);
+    let pages = detail_pages(&mut text, &prose, t.body, Rect::new(0, 0, 400, 200));
+    assert!(pages.len() > 1);
+    assert_eq!(pages.concat(), prose);
+    for page in &pages[..pages.len() - 1] {
+        assert!(page.ends_with(' '), "page break split a word: {page:?}");
+    }
+}

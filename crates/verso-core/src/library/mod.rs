@@ -239,6 +239,39 @@ pub fn read_metadata(path: &std::path::Path) -> anyhow::Result<Metadata> {
     }
 }
 
+/// Additional bibliographic metadata read on demand for the book details
+/// view (not persisted in `library.json`).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ExtraMetadata {
+    pub publisher: Option<String>,
+    /// Raw publication date from the package (e.g. `"1927"`, `"1927-11-15"`).
+    pub published: Option<String>,
+    /// ISBN-10 or ISBN-13 from `dc:identifier`, if present.
+    pub isbn: Option<String>,
+    /// Translators (`role="trl"` on `dc:contributor` or `dc:creator`).
+    pub translators: Vec<String>,
+    /// Raw synopsis / description text (HTML or plain text), if present.
+    pub synopsis: Option<String>,
+}
+
+/// Reads additional bibliographic metadata (publisher, publication date, ISBN,
+/// translators, synopsis) on demand without rescanning the library.
+pub fn read_extra_metadata(path: &std::path::Path) -> anyhow::Result<ExtraMetadata> {
+    match format::BookFormat::from_path(path) {
+        Some(format::BookFormat::Epub) => epub::extra_metadata(path),
+        Some(format::BookFormat::Markdown) => {
+            Ok(ExtraMetadata { synopsis: crate::markdown::synopsis(path)?, ..ExtraMetadata::default() })
+        }
+        Some(format::BookFormat::Fb2) => {
+            Ok(ExtraMetadata { synopsis: fb2::synopsis(path)?, ..ExtraMetadata::default() })
+        }
+        Some(
+            format::BookFormat::Pdf | format::BookFormat::Comic | format::BookFormat::Text | format::BookFormat::Audio,
+        )
+        | None => Ok(ExtraMetadata::default()),
+    }
+}
+
 /// Reads the book's synopsis text (`description` or `synopsis`), or `None` when absent.
 pub fn read_synopsis(path: &std::path::Path) -> anyhow::Result<Option<String>> {
     match format::BookFormat::from_path(path) {

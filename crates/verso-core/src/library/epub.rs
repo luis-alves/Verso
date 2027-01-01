@@ -105,8 +105,12 @@ fn xml(bytes: &[u8]) -> Result<Node> {
                 // description written as XHTML keeps its paragraph breaks.
                 // Moved, not copied: deep nesting would otherwise hold the
                 // same text once per ancestor.
-                if stack[1..].iter().any(|n| matches!(n.name.as_str(), "title" | "creator" | "language" | "identifier"))
-                {
+                if stack[1..].iter().any(|n| {
+                    matches!(
+                        n.name.as_str(),
+                        "title" | "creator" | "language" | "identifier" | "publisher" | "date" | "contributor"
+                    )
+                }) {
                     stack.last_mut().unwrap().text.push_str(&std::mem::take(&mut node.text));
                 } else if stack[1..].iter().any(|n| n.name == "description") {
                     let parent = stack.last_mut().unwrap();
@@ -947,6 +951,107 @@ fn has_text(description: &str) -> bool {
     })
 }
 
+/// Extracts a normalized ISBN-10 or ISBN-13 from a `dc:identifier` value,
+/// rejecting UUIDs, URLs, and arbitrary tool IDs.
+fn extract_isbn(scheme: &str, raw: &str) -> Option<String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() || trimmed.contains("://") {
+        return None;
+    }
+    let lower = trimmed.to_ascii_lowercase();
+    if lower.starts_with("urn:uuid:") || lower.starts_with("uuid:") {
+        return None;
+    }
+    let stripped = if lower.starts_with("urn:isbn:") {
+        trimmed[9..].trim()
+    } else if lower.starts_with("isbn:") {
+        trimmed[5..].trim()
+    } else {
+        trimmed
+    };
+    if stripped.is_empty() {
+        return None;
+    }
+    let compact: Vec<char> = stripped.chars().filter(|c| !matches!(c, '-' | ' ')).collect();
+    if compact.iter().any(|c| !c.is_ascii_alphanumeric()) {
+        return None;
+    }
+    let is_isbn13 = compact.len() == 13
+        && compact.iter().all(|c| c.is_ascii_digit())
+        && (compact.starts_with(&['9', '7', '8']) || compact.starts_with(&['9', '7', '9']));
+    let is_isbn10 = compact.len() == 10
+        && compact[..9].iter().all(|c| c.is_ascii_digit())
+        && (compact[9].is_ascii_digit() || compact[9].eq_ignore_ascii_case(&'x'));
+    let scheme_isbn = scheme.eq_ignore_ascii_case("isbn") && matches!(compact.len(), 10 | 13);
+    if !is_isbn13 && !is_isbn10 && !scheme_isbn {
+        return None;
+    }
+    let mut out = stripped.to_owned();
+    if is_isbn10 && out.ends_with('x') {
+        out.pop();
+        out.push('X');
+    }
+    Some(out)
+}
+
+/// Reads additional bibliographic metadata (publisher, publication date, ISBN,
+/// translators, synopsis) from an EPUB package on demand.
+pub fn extra_metadata(path: &Path) -> Result<super::ExtraMetadata> {
+    extra_metadata_from_reader(source::open(path)?)
+}
+
+/// Reads [`super::ExtraMetadata`] from an already-opened seekable EPUB reader.
+pub fn extra_metadata_from_reader<R: Read + Seek>(reader: R) -> Result<super::ExtraMetadata> {
+    let mut zip = open_reader(reader)?;
+    let (_, package) = package(&mut zip)?;
+    let mut out = super::ExtraMetadata::default();
+    let Some(meta) = package.find("metadata") else {
+        return Ok(out);
+    };
+    out.publisher = meta.all("publisher").map(|n| text(Some(n))).find(|s| !s.is_empty());
+    let mut fallback_date = None;
+    for node in meta.all("date") {
+        let value = text(Some(node));
+        if value.is_empty() {
+            continue;
+        }
+        let event = node.attr("event").trim();
+        if event.eq_ignore_ascii_case("publication") {
+            out.published = Some(value);
+            break;
+        }
+        if event.is_empty() && out.published.is_none() {
+            out.published = Some(value);
+        } else if fallback_date.is_none() {
+            fallback_date = Some(value);
+        }
+    }
+    if out.published.is_none() {
+        out.published = fallback_date;
+    }
+    for node in meta.all("identifier") {
+        let scheme = node.attr("scheme").trim();
+        if let Some(isbn) = extract_isbn(scheme, &text(Some(node))) {
+            out.isbn = Some(isbn);
+            break;
+        }
+    }
+    for node in meta.all("contributor").chain(meta.all("creator")) {
+        let mut role = squash(node.attr("role"));
+        if role.is_empty() {
+            role = refinement(meta, node.attr("id"), "role");
+        }
+        if role.eq_ignore_ascii_case("trl") {
+            let name = text(Some(node));
+            if !name.is_empty() && !out.translators.iter().any(|t| t.eq_ignore_ascii_case(&name)) {
+                out.translators.push(name);
+            }
+        }
+    }
+    out.synopsis = meta.all("description").find(|n| has_text(&n.text)).map(|n| n.text.trim().to_owned());
+    Ok(out)
+}
+
 /// The book's description (synopsis) as written in the package: usually
 /// HTML, sometimes plain text with blank lines between paragraphs. `None`
 /// when it has no text.
@@ -1773,6 +1878,43 @@ pub mod tests {
             fixture(&path, &opf, &[])?;
             assert_eq!(read(&path)?.page_progression, expected, "{spine}");
         }
+        std::fs::remove_file(path)?;
+        Ok(())
+    }
+
+    #[test]
+    fn extra_metadata_reads_publisher_date_isbn_translators_and_synopsis() -> Result<()> {
+        let path = std::env::temp_dir().join(format!("verso-extra-meta-{}.epub", std::process::id()));
+        let opf = r##"<package xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:opf="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="uid">
+            <metadata>
+                <dc:identifier id="uid">urn:uuid:12345678-1234-1234-1234-1234567890ab</dc:identifier>
+                <dc:identifier opf:scheme="ISBN">urn:isbn:978-0-06-092987-9</dc:identifier>
+                <dc:publisher>Harper Perennial</dc:publisher>
+                <dc:date opf:event="modification">2026-01-01</dc:date>
+                <dc:date opf:event="publication">1927-11-15</dc:date>
+                <dc:contributor opf:role="trl">José Lima</dc:contributor>
+                <dc:creator id="t2">Ana Costa</dc:creator>
+                <meta refines="#t2" property="role">trl</meta>
+                <dc:contributor opf:role="ill">Ignore Me</dc:contributor>
+                <dc:description>&lt;p&gt;A bridge in Peru.&lt;/p&gt;</dc:description>
+            </metadata>
+            <manifest/>
+            <spine/>
+        </package>"##;
+        fixture(&path, opf, &[])?;
+        let extra = extra_metadata(&path)?;
+        assert_eq!(extra.publisher.as_deref(), Some("Harper Perennial"));
+        assert_eq!(extra.published.as_deref(), Some("1927-11-15"));
+        assert_eq!(extra.isbn.as_deref(), Some("978-0-06-092987-9"));
+        assert_eq!(extra.translators, ["José Lima", "Ana Costa"]);
+        assert_eq!(extra.synopsis.as_deref(), Some("<p>A bridge in Peru.</p>"));
+
+        // ISBN extraction edge cases.
+        assert_eq!(extract_isbn("", "0-06-092987-x").as_deref(), Some("0-06-092987-X"));
+        assert_eq!(extract_isbn("", "9780060929879").as_deref(), Some("9780060929879"));
+        assert_eq!(extract_isbn("", "urn:uuid:12345678-1234-1234-1234-1234567890ab"), None);
+        assert_eq!(extract_isbn("calibre", "12345"), None);
+        assert_eq!(extract_isbn("", "https://example.com/9780060929879"), None);
         std::fs::remove_file(path)?;
         Ok(())
     }

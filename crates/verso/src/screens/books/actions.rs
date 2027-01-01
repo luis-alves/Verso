@@ -80,11 +80,28 @@ impl Books {
                 // Home entries are stripped summaries; show the full record,
                 // reading library.json if no index is in memory yet (rare).
                 if let Some(book) = self.full_book(&id, true) {
-                    self.overlay = Some(Overlay::Details(Details::new(
+                    let extra = library::read_extra_metadata(&book.path).unwrap_or_default();
+                    let annot_id = if book.annotation_id.is_empty() { &book.id } else { &book.annotation_id };
+                    let (highlights, bookmarks) =
+                        verso_core::annotations::Collection::load(self.store.core(), annot_id).map_or((0, 0), |col| {
+                            col.records.iter().fold((0usize, 0usize), |(h, b), r| match r.kind {
+                                verso_core::annotations::Kind::Highlight => (h + 1, b),
+                                verso_core::annotations::Kind::Bookmark => (h, b + 1),
+                            })
+                        });
+                    let ctx = sheets::BookDetailsContext {
+                        extra,
+                        highlights,
+                        bookmarks,
+                        global_speed: self.store.reading_speed(),
+                        page_chars: self.store.settings().page_chars(),
+                    };
+                    self.overlay = Some(Overlay::Details(Details::for_book(
                         cx.theme,
                         self.screen,
                         &book,
                         &self.store.book(&id),
+                        &ctx,
                         cx.l10n,
                     )));
                 }

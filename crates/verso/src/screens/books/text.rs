@@ -186,3 +186,111 @@ pub(super) fn path_tail(
     }
     format!("…{}", &path[chars[low]..])
 }
+
+/// Formats a raw publication date (`YYYY-MM-DD`, `YYYY-MM`, or `YYYY`) for
+/// Book Details, dropping Calibre's `0101-01-01` placeholder sentinel.
+pub(super) fn format_published(raw: &str, l10n: L10n) -> Option<String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() || trimmed.starts_with("0101") {
+        return None;
+    }
+    let date_part = trimmed.split(['T', ' ']).next().unwrap_or(trimmed);
+    let mut segs = date_part.split('-');
+    if let Some(y_str) = segs.next()
+        && y_str.len() == 4
+        && let Ok(year) = y_str.parse::<i32>()
+    {
+        if !(1000..=2999).contains(&year) {
+            return None;
+        }
+        return match (segs.next(), segs.next(), segs.next()) {
+            (Some(m_str), Some(d_str), None)
+                if m_str.len() == 2
+                    && d_str.len() == 2
+                    && let (Ok(month @ 1..=12), Ok(day @ 1..=31)) = (m_str.parse::<u8>(), d_str.parse::<u8>()) =>
+            {
+                Some(format::date_ymd(year, month, day, l10n))
+            }
+            (Some(m_str), None, None)
+                if m_str.len() == 2
+                    && let Ok(month @ 1..=12) = m_str.parse::<u8>() =>
+            {
+                Some(format!("{} {year}", format::short_month(month, l10n)))
+            }
+            (None, None, None) => Some(year.to_string()),
+            _ => Some(trimmed.to_owned()),
+        };
+    }
+    Some(trimmed.to_owned())
+}
+
+/// Formats an integer with thousands grouping (`48,500` in English, `48 500` in Portuguese).
+pub(super) fn format_int_grouped(n: u64, l10n: L10n) -> String {
+    let sep = if l10n.t("decimal-separator") == "." { ',' } else { ' ' };
+    let digits = n.to_string();
+    let mut out = String::with_capacity(digits.len() + digits.len() / 3);
+    for (i, ch) in digits.chars().enumerate() {
+        if i > 0 && (digits.len() - i).is_multiple_of(3) {
+            out.push(sep);
+        }
+        out.push(ch);
+    }
+    out
+}
+
+/// Compact file size for Book Details: kilobytes below 1 MB, otherwise `format::file_size`.
+pub(super) fn book_file_size(bytes: u64, l10n: L10n) -> String {
+    if bytes < 1_000_000 {
+        let kb = ((bytes + 500) / 1_000).max(1);
+        l10n.fmt("size-kb", &[("value", kb.into())])
+    } else {
+        format::file_size(bytes, l10n)
+    }
+}
+
+/// Summarizes a book's text length as `~168 pages · ~48,500 words · ~4 h 45 min`.
+pub(super) fn book_length_summary(
+    length_chars: u32,
+    page_chars: u32,
+    speed_chars_per_sec: f32,
+    l10n: L10n,
+) -> Option<String> {
+    if length_chars == 0 {
+        return None;
+    }
+    let page_chars = u64::from(page_chars.max(1));
+    let pages = ((u64::from(length_chars) + page_chars / 2) / page_chars).max(1);
+    let raw_words = ((u64::from(length_chars) + 2) / 5).max(1);
+    let words = if raw_words >= 1_000 { ((raw_words + 50) / 100) * 100 } else { raw_words };
+    let secs = (length_chars as f32 / speed_chars_per_sec.max(1.0)).max(60.0);
+    let pages_str = l10n.count("book-details-length-pages", pages as usize);
+    let words_grouped = format_int_grouped(words, l10n);
+    let words_str = l10n.fmt("book-details-length-words", &[("count", words.into()), ("words", words_grouped.into())]);
+    let time_str = format!("~{}", format::duration(secs, l10n));
+    Some([pages_str, words_str, time_str].join(" · "))
+}
+
+/// Cleaned, deduplicated genre names joined with `" · "`.
+pub(super) fn book_genres(subjects: &[String]) -> Option<String> {
+    if subjects.is_empty() {
+        return None;
+    }
+    let per: Vec<_> = subjects.iter().map(|s| verso_core::library::genres::subject(s)).collect();
+    let merged = verso_core::library::genres::merge(per.iter().map(Vec::as_slice));
+    if merged.is_empty() {
+        return None;
+    }
+    Some(merged.into_iter().map(|g| g.name).collect::<Vec<_>>().join(" · "))
+}
+
+/// Converts raw synopsis HTML or plain text into clean plain-text paragraphs
+/// separated by blank lines.
+pub(super) fn synopsis_paragraphs(raw: &str) -> Option<String> {
+    let html = crate::screens::books::synopsis_html(raw);
+    let paras: Vec<String> = verso_core::dictionary::html_blocks(&html)
+        .into_iter()
+        .map(|block| block.text.split_whitespace().collect::<Vec<_>>().join(" "))
+        .filter(|s| !s.is_empty())
+        .collect();
+    if paras.is_empty() { None } else { Some(paras.join("\n\n")) }
+}

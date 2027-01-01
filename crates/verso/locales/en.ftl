@@ -3170,3 +3170,35 @@ pace-bar-ahead-pct = { $day }: +{ $percent }%
 pace-bar-done = { $day }: 100%
 pace-bar-zero-pages = { $day }: 0 p.
 pace-bar-zero-pct = { $day }: 0%
+
+# Book details (extended metadata)
+size-kb = { $value } KB
+book-details-published = Published: { $date }
+book-details-publisher = Publisher: { $publisher }
+book-details-translator = Translator: { $translator }
+book-details-isbn = ISBN: { $isbn }
+book-details-genres = Genres: { $genres }
+book-details-length = Length: { $length }
+book-details-length-pages =
+    { $count ->
+        [one] ~{ $count } page
+       *[other] ~{ $count } pages
+    }
+book-details-length-words =
+    { $count ->
+        [one] ~{ $words } word
+       *[other] ~{ $words } words
+    }
+book-details-annotations = Annotations: { $annotations }
+book-details-highlights-count =
+    { $count ->
+        [one] { $count } highlight
+       *[other] { $count } highlights
+    }
+book-details-bookmarks-count =
+    { $count ->
+        [one] { $count } bookmark
+       *[other] { $count } bookmarks
+    }
+book-details-added = Added { $date }
+book-details-synopsis-heading = Synopsis

@@ -3182,3 +3182,35 @@ pace-bar-ahead-pct = { $day }: +{ $percent }%
 pace-bar-done = { $day }: 100%
 pace-bar-zero-pages = { $day }: 0 p.
 pace-bar-zero-pct = { $day }: 0%
+
+# Detalhes do livro (metadados alargados)
+size-kb = { $value } KB
+book-details-published = Publicado: { $date }
+book-details-publisher = Editora: { $publisher }
+book-details-translator = Tradução: { $translator }
+book-details-isbn = ISBN: { $isbn }
+book-details-genres = Géneros: { $genres }
+book-details-length = Extensão: { $length }
+book-details-length-pages =
+    { $count ->
+        [one] ~{ $count } página
+       *[other] ~{ $count } páginas
+    }
+book-details-length-words =
+    { $count ->
+        [one] ~{ $words } palavra
+       *[other] ~{ $words } palavras
+    }
+book-details-annotations = Anotações: { $annotations }
+book-details-highlights-count =
+    { $count ->
+        [one] { $count } destaque
+       *[other] { $count } destaques
+    }
+book-details-bookmarks-count =
+    { $count ->
+        [one] { $count } marcador
+       *[other] { $count } marcadores
+    }
+book-details-added = Adicionado { $date }
+book-details-synopsis-heading = Sinopse

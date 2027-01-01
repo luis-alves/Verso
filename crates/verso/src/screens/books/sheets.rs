@@ -6,7 +6,9 @@
 //! stays tight; only drawn letters take taps.
 use std::borrow::Cow;
 
-use super::text::reading_stats;
+use super::text::{
+    book_file_size, book_genres, book_length_summary, format_published, reading_stats, synopsis_paragraphs,
+};
 use super::*;
 use crate::i18n::L10n;
 use crate::screens::format;
@@ -142,6 +144,26 @@ pub(crate) fn synopsis_html(text: &str) -> String {
     html
 }
 
+/// Extra on-demand inputs shown in the Book Details sheet.
+pub(super) struct BookDetailsContext {
+    pub extra: verso_core::library::ExtraMetadata,
+    pub highlights: usize,
+    pub bookmarks: usize,
+    pub global_speed: Option<verso_core::reader::speed::ReadingSpeed>,
+    pub page_chars: u32,
+}
+impl Default for BookDetailsContext {
+    fn default() -> Self {
+        Self {
+            extra: verso_core::library::ExtraMetadata::default(),
+            highlights: 0,
+            bookmarks: 0,
+            global_speed: None,
+            page_chars: crate::app_store::Settings::PAGE_CHARS_DEFAULT,
+        }
+    }
+}
+
 /// A sheet of paged plain text, e.g. book details or a full folder path.
 pub(crate) struct Details {
     pub(super) sheet: Sheet,
@@ -154,15 +176,59 @@ pub(crate) struct Details {
     pub(super) reset: Option<(String, Button)>,
 }
 impl Details {
+    #[cfg(test)]
     pub(super) fn new(t: &Theme, screen: Rect, book: &Book, state: &BookState, l10n: L10n) -> Self {
+        Self::for_book(t, screen, book, state, &BookDetailsContext::default(), l10n)
+    }
+    pub(super) fn for_book(
+        t: &Theme,
+        screen: Rect,
+        book: &Book,
+        state: &BookState,
+        ctx: &BookDetailsContext,
+        l10n: L10n,
+    ) -> Self {
         let author = if book.metadata.authors.is_empty() {
             l10n.t("book-author-unknown")
         } else {
             Cow::Borrowed(book.metadata.authors.as_str())
         };
-        let series = format::series_label(&book.metadata, l10n)
-            .map(|s| format!("\n\n{}", l10n.fmt("book-details-series", &[("series", s.into())])))
-            .unwrap_or_default();
+        let mut header =
+            vec![book.metadata.title.clone(), l10n.fmt("book-details-author", &[("author", (&*author).into())])];
+        if let Some(series) = format::series_label(&book.metadata, l10n) {
+            header.push(l10n.fmt("book-details-series", &[("series", series.into())]));
+        }
+
+        let mut info = Vec::new();
+        if let Some(published) = ctx.extra.published.as_deref().and_then(|s| format_published(s, l10n)) {
+            info.push(l10n.fmt("book-details-published", &[("date", published.into())]));
+        }
+        if let Some(publisher) = ctx.extra.publisher.as_deref().filter(|s| !s.is_empty()) {
+            info.push(l10n.fmt("book-details-publisher", &[("publisher", publisher.into())]));
+        }
+        if !ctx.extra.translators.is_empty() {
+            let joined = ctx.extra.translators.join(", ");
+            info.push(l10n.fmt("book-details-translator", &[("translator", joined.into())]));
+        }
+        let lang = format::language_describe(&book.metadata.language, state.language.as_ref(), l10n);
+        info.push(l10n.fmt("book-details-language", &[("language", lang.into())]));
+        if let Some(isbn) = ctx.extra.isbn.as_deref().filter(|s| !s.is_empty()) {
+            info.push(l10n.fmt("book-details-isbn", &[("isbn", isbn.into())]));
+        }
+        if let Some(genres) = book_genres(&book.metadata.subjects) {
+            info.push(l10n.fmt("book-details-genres", &[("genres", genres.into())]));
+        }
+
+        let mut file_section = Vec::new();
+        let speed = state
+            .reading_speed
+            .as_ref()
+            .and_then(|s| s.value())
+            .or_else(|| ctx.global_speed.as_ref().and_then(|s| s.value()))
+            .unwrap_or(verso_core::reader::speed::TYPICAL_CHARS_PER_SEC);
+        if let Some(length) = book_length_summary(book.metadata.length, ctx.page_chars, speed, l10n) {
+            file_section.push(l10n.fmt("book-details-length", &[("length", length.into())]));
+        }
         let status_key = if state.hidden_from_continue {
             "book-details-status-removed"
         } else if state.pinned() {
@@ -170,20 +236,31 @@ impl Details {
         } else {
             "book-details-status"
         };
-        let err = book
-            .error
-            .as_ref()
-            .map(|e| format!("\n\n{}", l10n.fmt("book-details-metadata-error", &[("error", e.as_str().into())])))
-            .unwrap_or_default();
-        let lang = format::language_describe(&book.metadata.language, state.language.as_ref(), l10n);
-        let mut parts = vec![
-            book.metadata.title.clone(),
-            format!("{}{series}", l10n.fmt("book-details-author", &[("author", (&*author).into())])),
-            l10n.fmt("book-details-language", &[("language", lang.into())]),
-            l10n.fmt(status_key, &[("status", status(state, l10n).into())]),
-        ];
+        file_section.push(l10n.fmt(status_key, &[("status", status(state, l10n).into())]));
+        if ctx.highlights > 0 || ctx.bookmarks > 0 {
+            let mut counts = Vec::new();
+            if ctx.highlights > 0 {
+                counts.push(l10n.count("book-details-highlights-count", ctx.highlights));
+            }
+            if ctx.bookmarks > 0 {
+                counts.push(l10n.count("book-details-bookmarks-count", ctx.bookmarks));
+            }
+            file_section.push(l10n.fmt("book-details-annotations", &[("annotations", counts.join(" · ").into())]));
+        }
+        let mut fmt_parts = Vec::new();
         if let Some(name) = verso_core::library::format::BookFormat::label(&book.path) {
-            parts.push(l10n.fmt("book-details-format", &[("format", name.into())]));
+            fmt_parts.push(name.to_owned());
+        }
+        if book.stamp.size > 0 {
+            fmt_parts.push(book_file_size(book.stamp.size, l10n));
+        }
+        if book.stamp.modified_secs > 0
+            && let Some(added) = verso_core::clock::LocalDateTime::at(book.stamp.modified_secs)
+        {
+            fmt_parts.push(l10n.fmt("book-details-added", &[("date", format::date(added, l10n).into())]));
+        }
+        if !fmt_parts.is_empty() {
+            file_section.push(l10n.fmt("book-details-format", &[("format", fmt_parts.join(" · ").into())]));
         }
         // The store folder's real path (.kobo/kepub) stays hidden; the file
         // name identifies the book.
@@ -192,9 +269,17 @@ impl Details {
         } else {
             book.path.display().to_string()
         };
-        parts.push(format!("{}{err}", l10n.fmt("book-details-file", &[("path", file.into())])));
+        file_section.push(l10n.fmt("book-details-file", &[("path", file.into())]));
+        if let Some(err) = book.error.as_ref() {
+            file_section.push(l10n.fmt("book-details-metadata-error", &[("error", err.as_str().into())]));
+        }
+
+        let mut parts = vec![header.join("\n"), info.join("\n"), file_section.join("\n")];
         if let Some(stats) = reading_stats(state, l10n) {
             parts.push(stats);
+        }
+        if let Some(syn) = ctx.extra.synopsis.as_deref().and_then(synopsis_paragraphs) {
+            parts.push(format!("{}\n{syn}", l10n.t("book-details-synopsis-heading")));
         }
         let mut details = Self::from_text(t, screen, &l10n.t("book-details-title"), parts.join("\n\n"));
         if state.stats.as_ref().is_some_and(|s| s.read_secs > 0) {
@@ -222,8 +307,9 @@ impl Details {
         }
         self.sheet.draw(cx);
         if let Some(page) = self.pages.get(self.pager.page) {
-            let height = cx.text.measure(page, cx.theme.body, Some(self.text.w as f32)).1.ceil() as i32;
-            cx.paragraph(page, cx.theme.body, Rect { h: height.min(self.text.h), ..self.text }, HAlign::Left);
+            let visible = page.trim_start_matches('\n');
+            let height = cx.text.measure(visible, cx.theme.body, Some(self.text.w as f32)).1.ceil() as i32;
+            cx.paragraph(visible, cx.theme.body, Rect { h: height.min(self.text.h), ..self.text }, HAlign::Left);
         }
         self.pager.draw(cx);
         if let Some((_, reset)) = &self.reset {
@@ -558,7 +644,13 @@ pub(super) fn detail_pages(
                 high = mid - 1;
             }
         }
-        let end = boundaries[low];
+        let mut end = boundaries[low];
+        if end < rest.len()
+            && let Some((ws, ch)) = rest[..end].char_indices().rev().find(|(_, c)| c.is_whitespace())
+            && ws >= end / 2
+        {
+            end = ws + ch.len_utf8();
+        }
         pages.push(rest[..end].to_owned());
         rest = &rest[end..];
     }
