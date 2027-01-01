@@ -397,6 +397,7 @@ mod tests {
         let t = Theme::for_dpi(150);
         let ctx = crate::reader::bars::WeeklyPaceContext {
             first_read_day: None,
+            week_already_finished: false,
             today: verso_core::stats::Day::parse("2026-12-29").unwrap(), // Tuesday -> 3333 bps
         };
         let without = BarData { page: 4, pages: 20, progress: 2000, ..BarData::default() };

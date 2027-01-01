@@ -151,8 +151,8 @@ impl Books {
             self.home_view.stats_subtitle_short = short;
         }
     }
-    /// Caches `first_read_day` for Home's Continue reading book when weekly
-    /// reading pace is enabled and the book sits in the configured folder.
+    /// Caches weekly reading pace inputs for Home's Continue reading book when
+    /// weekly reading pace is enabled and the book sits in the configured folder.
     pub(super) fn reload_weekly_pace(&mut self) {
         if self.reader.is_some() {
             return;
@@ -163,18 +163,41 @@ impl Books {
                 if !crate::weekly_pace::book_in_folder(&entry.book.path, folder) {
                     return None;
                 }
-                let first_day = self
+                let first_read_day = self
                     .store
                     .book(&entry.book.id)
                     .stats
                     .as_ref()
                     .and_then(|s| verso_core::stats::Day::parse(&s.first_read_day));
-                Some((entry.book.id.clone(), first_day))
+                let today = verso_core::stats::Day::today();
+                let week_already_finished = if let Some(today) = today {
+                    if !self.index.books.is_empty() {
+                        crate::weekly_pace::finished_another_book_this_week(
+                            &self.store.root(),
+                            &self.index.books,
+                            folder,
+                            &entry.book.id,
+                            today,
+                        )
+                    } else {
+                        let library = self.store.library();
+                        crate::weekly_pace::finished_another_book_this_week(
+                            &self.store.root(),
+                            &library.books,
+                            folder,
+                            &entry.book.id,
+                            today,
+                        )
+                    }
+                } else {
+                    false
+                };
+                Some(HomePaceCache { book_id: entry.book.id.clone(), first_read_day, week_already_finished, today })
             })
         } else {
             None
         };
-        self.home_pace_first_day = next;
+        self.home_pace = next;
     }
     pub(super) fn home_status(&self) -> (Option<HomeMessage>, String) {
         self.home_status_with(self.l10n)
@@ -223,8 +246,9 @@ impl Books {
         self.shared_names.clear();
         self.tiles.clear();
         self.home_view.continue_id = self.home.resume().map(|e| e.book.id.clone());
-        let pace_stale = match (&self.home_view.continue_id, &self.home_pace_first_day) {
-            (Some(id), Some((cached_id, _))) => id != cached_id,
+        let today = verso_core::stats::Day::today();
+        let pace_stale = match (&self.home_view.continue_id, &self.home_pace) {
+            (Some(id), Some(cached)) => &cached.book_id != id || cached.today != today,
             (Some(id), None) => {
                 self.weekly_pace
                     && self.home.resume().is_some_and(|e| {
@@ -411,12 +435,16 @@ impl Books {
                 .is_some_and(|f| crate::weekly_pace::book_in_folder(&entry.book.path, f))
         {
             verso_core::stats::Day::today().map(|today| {
-                let first_read_day =
-                    self.home_pace_first_day.as_ref().filter(|(id, _)| id == &entry.book.id).and_then(|(_, day)| *day);
+                let (first_read_day, week_already_finished) = self
+                    .home_pace
+                    .as_ref()
+                    .filter(|c| c.book_id == entry.book.id)
+                    .map_or((None, false), |c| (c.first_read_day, c.week_already_finished));
                 crate::weekly_pace::WeeklyPace::compute(
                     entry.status.progress,
                     entry.status.reading_info.as_deref(),
                     first_read_day,
+                    week_already_finished,
                     today,
                 )
             })

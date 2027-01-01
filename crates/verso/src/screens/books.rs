@@ -272,6 +272,14 @@ impl ShownBooks {
     }
 }
 
+/// Cached weekly reading pace inputs for Home's Continue reading book.
+pub(super) struct HomePaceCache {
+    pub book_id: String,
+    pub first_read_day: Option<verso_core::stats::Day>,
+    pub week_already_finished: bool,
+    pub today: Option<verso_core::stats::Day>,
+}
+
 pub struct Books {
     screen: Rect,
     worker: Rc<Worker>,
@@ -319,9 +327,8 @@ pub struct Books {
     weekly_pace: bool,
     /// Folder whose books show weekly reading pace.
     weekly_pace_folder: Option<PathBuf>,
-    /// Cached `first_read_day` for Home's current Continue reading book when
-    /// weekly pace is active for it: `(book_id, first_read_day)`.
-    home_pace_first_day: Option<(String, Option<verso_core::stats::Day>)>,
+    /// Cached weekly reading pace inputs for Home's current Continue reading book.
+    home_pace: Option<HomePaceCache>,
     /// Tiles or rows in Library and Search, chosen in the sort menu.
     view: LibraryView,
     /// Every book's key in `sort`; cleared with preview picks.
@@ -622,7 +629,7 @@ impl Books {
             home_reading_stats: settings.home_reading_stats,
             weekly_pace: settings.weekly_pace,
             weekly_pace_folder: settings.weekly_pace_folder.clone(),
-            home_pace_first_day: None,
+            home_pace: None,
             view: settings.library_view,
             sort_keys: sort::Keys::default(),
             folders: Vec::new(),

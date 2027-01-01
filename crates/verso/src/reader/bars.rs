@@ -18,6 +18,7 @@ use verso_core::reader::chrome;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct WeeklyPaceContext {
     pub first_read_day: Option<verso_core::stats::Day>,
+    pub week_already_finished: bool,
     pub today: verso_core::stats::Day,
 }
 
@@ -204,7 +205,13 @@ impl BarData<'_> {
             estimated: self.speed_estimated,
             ..ReadingInfo::default()
         };
-        Some(crate::weekly_pace::WeeklyPace::compute(progress_bps, Some(&info), ctx.first_read_day, ctx.today))
+        Some(crate::weekly_pace::WeeklyPace::compute(
+            progress_bps,
+            Some(&info),
+            ctx.first_read_day,
+            ctx.week_already_finished,
+            ctx.today,
+        ))
     }
 
     /// The text for `item`, or None for items that show nothing yet.

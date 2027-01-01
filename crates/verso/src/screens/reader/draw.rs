@@ -154,7 +154,11 @@ pub(super) fn bar_data<'a>(
         weekly_pace: bars
             .weekly_pace_active
             .then(|| {
-                bars.today.map(|today| reader::bars::WeeklyPaceContext { first_read_day: bars.weekly_first_day, today })
+                bars.today.map(|today| reader::bars::WeeklyPaceContext {
+                    first_read_day: bars.weekly_first_day,
+                    week_already_finished: bars.weekly_week_finished,
+                    today,
+                })
             })
             .flatten(),
         l10n,

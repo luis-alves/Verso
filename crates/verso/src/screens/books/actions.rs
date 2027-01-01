@@ -352,6 +352,7 @@ impl Books {
     /// Home and the open list follow a finished or hidden flag.
     fn state_changed(&mut self, cx: &mut EventCx) {
         self.reload_home();
+        self.reload_weekly_pace();
         self.library.refresh_home();
         if !self.apply_pending(cx) && self.reader.is_none() && !self.overlay_open() {
             self.refresh(cx.theme);

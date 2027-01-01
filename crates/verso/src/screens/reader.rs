@@ -324,6 +324,8 @@ struct BarState {
     weekly_pace_active: bool,
     /// The book's first recorded reading day (`BookStats::first_read_day`).
     weekly_first_day: Option<verso_core::stats::Day>,
+    /// Another book in `weekly_pace_folder` was already finished this week.
+    weekly_week_finished: bool,
     /// Local calendar day refreshed with `clock` on draws and wake.
     today: Option<verso_core::stats::Day>,
 }
@@ -713,6 +715,35 @@ impl Reader {
             self.prefetch();
         }
     }
+    /// Refreshes `weekly_pace_active`, `today`, and `weekly_week_finished` from
+    /// settings and `stats/books.json`.
+    pub(super) fn refresh_weekly_pace(&mut self) {
+        self.bars.today = verso_core::stats::Day::today();
+        let active = self.settings.weekly_pace
+            && self
+                .settings
+                .weekly_pace_folder
+                .as_deref()
+                .zip(self.book_path.as_deref())
+                .is_some_and(|(folder, path)| crate::weekly_pace::book_in_folder(path, folder));
+        self.bars.weekly_pace_active = active;
+        self.bars.weekly_week_finished = if active
+            && let Some(folder) = self.settings.weekly_pace_folder.as_deref()
+            && let Some(today) = self.bars.today
+        {
+            let library = self.store.library();
+            crate::weekly_pace::finished_another_book_this_week(
+                &self.store.root(),
+                &library.books,
+                folder,
+                &self.id,
+                today,
+            )
+        } else {
+            false
+        };
+    }
+
     /// Starts the book's I/O thread: annotations and, when the setting is
     /// on, the KOReader check against `saved`, the state this open loaded.
     pub fn annotations(&mut self, mut book: verso_core::library::Book, saved: &verso_core::store::BookState) {
@@ -724,15 +755,9 @@ impl Reader {
         .flatten();
         self.language.title = book.metadata.title.clone();
         self.book_path = Some(book.path.clone());
-        self.bars.weekly_pace_active = self.settings.weekly_pace
-            && self
-                .settings
-                .weekly_pace_folder
-                .as_deref()
-                .is_some_and(|folder| crate::weekly_pace::book_in_folder(&book.path, folder));
         self.bars.weekly_first_day =
             saved.stats.as_ref().and_then(|s| verso_core::stats::Day::parse(&s.first_read_day));
-        self.bars.today = verso_core::stats::Day::today();
+        self.refresh_weekly_pace();
         self.group = BookGroup::of(&book.path);
         self.sync_details = verso_core::sync::Details::of(&book.path, &book.metadata);
         if book.annotation_id.is_empty() {

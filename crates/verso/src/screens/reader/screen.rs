@@ -108,7 +108,12 @@ impl Screen for Reader {
         let bare = matches!(self.overlay, Overlay::None);
         if self.bars.live_due || bare && !self.bars.drawn_bare || matches!(self.overlay, Overlay::Layout(_)) {
             self.bars.clock = verso_core::clock::LocalTime::now();
-            self.bars.today = verso_core::stats::Day::today();
+            let new_today = verso_core::stats::Day::today();
+            if new_today != self.bars.today && self.bars.weekly_pace_active {
+                self.refresh_weekly_pace();
+            } else {
+                self.bars.today = new_today;
+            }
             self.bars.battery = cx.battery;
             self.bars.live_due = false;
         }
@@ -561,7 +566,7 @@ impl Screen for Reader {
         }
     }
     fn on_wake(&mut self, _now: Instant) {
-        self.bars.today = verso_core::stats::Day::today();
+        self.refresh_weekly_pace();
         self.bars.live_due = true;
         self.sync_on_wake();
     }

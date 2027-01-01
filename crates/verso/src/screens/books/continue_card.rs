@@ -448,6 +448,7 @@ mod tests {
                 3_400,
                 Some(info),
                 None,
+                false,
                 verso_core::stats::Day::parse("2026-12-29").unwrap(),
             )),
         };
