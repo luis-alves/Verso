@@ -1,0 +1,5 @@
+Verso 0.7.101 (personal fork on develop).
+
+## New in this release
+- Early-finish weekly reading pace head-start: finishing a book in your weekly pace folder early (e.g., Thursday/Friday) now puts any next unfinished book in that folder into Head start mode (0% target, subtle 17% Monday preview tick) through Sunday, switching cleanly to Monday's target on Monday — on both Home's Continue reading card and the in-book Weekly pace widget/progress tick.
+- Expanded Book Details view: compact grouped metadata showing Published date, Publisher, Translator(s), Language, ISBN, cleaned Genres, Length (~pages · ~words · ~estimated reading time), Status, Highlight and bookmark counts, Format + file size (KB/MB) + Added date, File path, Reading stats, and inline Synopsis with word-boundary pagination, localized in English and European Portuguese (pt-PT).
