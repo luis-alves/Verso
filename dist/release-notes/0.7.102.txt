@@ -1,0 +1,5 @@
+Verso 0.7.102 (personal fork on develop).
+
+## New in this release
+- Redesigned Book Details sheet with structured typography matching the mockup: bold Literata serif title header with clean author and series lines, uppercase muted section headings (`BOOK INFO`, `LENGTH & FILE`, `READING STATS`, `SYNOPSIS`) separated by hairline dividers, muted key labels paired with crisp dark values (with hanging-indent wrapping), a compact 2-column Reading stats grid on wider screens (1 column on narrow screens), and Literata serif prose for the inline Synopsis with word-boundary pagination and orphan prevention.
+- Localized the new Book Details section headings in English and European Portuguese (pt-PT).
