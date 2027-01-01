@@ -62,6 +62,7 @@ mod actions;
 mod browse;
 pub(crate) mod continue_card;
 mod cover_draw;
+mod details_layout;
 mod folder_tile;
 mod gesture;
 mod home;

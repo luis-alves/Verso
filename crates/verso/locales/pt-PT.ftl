@@ -3213,4 +3213,6 @@ book-details-bookmarks-count =
        *[other] { $count } marcadores
     }
 book-details-added = Adicionado { $date }
+book-details-section-info = Informação do livro
+book-details-section-file = Extensão e ficheiro
 book-details-synopsis-heading = Sinopse

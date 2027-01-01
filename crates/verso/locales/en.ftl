@@ -3201,4 +3201,6 @@ book-details-bookmarks-count =
        *[other] { $count } bookmarks
     }
 book-details-added = Added { $date }
+book-details-section-info = Book info
+book-details-section-file = Length & file
 book-details-synopsis-heading = Synopsis

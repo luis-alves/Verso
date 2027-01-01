@@ -64,19 +64,19 @@ pub(super) fn status(state: &BookState, l10n: L10n) -> String {
     }
     text
 }
-/// The Reading stats block of Book details, from the totals cached in the
-/// book's state; None until the book has recorded time or a pace. Pace
-/// falls back to the time-left estimate's speed before any timed turn.
-pub(super) fn reading_stats(state: &BookState, l10n: L10n) -> Option<String> {
+/// Individual localized lines for the Reading stats block of Book details,
+/// empty until the book has recorded time or a pace. Pace falls back to the
+/// time-left estimate's speed before any timed turn.
+pub(super) fn reading_stats_items(state: &BookState, l10n: L10n) -> Vec<String> {
     let stats = state.stats.clone().unwrap_or_default();
     let pace = stats.totals().words_per_min().or_else(|| {
         let chars_per_sec = state.reading_speed.as_ref()?.value()?;
         Some((chars_per_sec * 12.0).round() as u32)
     });
     if stats.read_secs == 0 && pace.is_none() {
-        return None;
+        return Vec::new();
     }
-    let mut lines = vec![l10n.t("book-stats-heading").into_owned()];
+    let mut lines = Vec::new();
     if stats.read_secs > 0 {
         let dur = format::duration(stats.read_secs as f32, l10n);
         lines.push(l10n.fmt("book-stats-time-read", &[("duration", dur.into())]));
@@ -115,6 +115,17 @@ pub(super) fn reading_stats(state: &BookState, l10n: L10n) -> Option<String> {
     if let Some(first) = first {
         lines.push(l10n.fmt("book-stats-first-read", &[("date", first.into())]));
     }
+    lines
+}
+/// The Reading stats block of Book details, from the totals cached in the
+/// book's state; None until the book has recorded time or a pace.
+pub(super) fn reading_stats(state: &BookState, l10n: L10n) -> Option<String> {
+    let items = reading_stats_items(state, l10n);
+    if items.is_empty() {
+        return None;
+    }
+    let mut lines = vec![l10n.t("book-stats-heading").into_owned()];
+    lines.extend(items);
     Some(lines.join("\n"))
 }
 /// The name to show for a folder: the store books folder shows its
